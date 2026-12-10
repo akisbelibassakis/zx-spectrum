@@ -518,7 +518,10 @@ const catalogue = {
         const why = local.length ? '' : !g.available ? g.availability : !g.files.length ? (deskMedia() === 'tapes' ? 'No tape or snapshot' : 'No ' + medium(1) + ' release') : !files.length ? 'Not in the archive (after 2017)' : '';
         return { ...g, files: g.available ? files : [], local, own: local.length > 0, loadable: !why, why };
       });
-      const words = text.toLowerCase().split(/\s+/).filter(Boolean), startsLike = g => words.every(w => new RegExp('(^|[^a-z0-9])' + w.replace(/[^a-z0-9]/g, '')).test(g.title.toLowerCase())) ? 0 : 1; // a title with a word starting like the words typed ("death" -> Deathchase) first
+      const words = text.toLowerCase().split(/\s+/).filter(Boolean).map(w => w.replace(/[^a-z0-9]/g, '')).filter(Boolean);
+      // part of a name is enough ("eath" finds Death...): titles with a word starting like the words typed first (death -> Deathchase),
+      // then titles that hold them somewhere inside, then the rest ZXDB gave (it also matches by sound and spelling)
+      const startsLike = g => { const t = g.title.toLowerCase(); return words.every(w => new RegExp('(^|[^a-z0-9])' + w).test(t)) ? 0 : words.every(w => t.replace(/[^a-z0-9]/g, '').includes(w)) ? 1 : 2; };
       const shownZXDB = zxdb.filter(g => g.own || g.loadable).sort((a, b) => startsLike(a) - startsLike(b)).slice(0, 100); // only what can really be loaded here: nothing missing, denied or not in the archive
       const others = mine.filter(m => !used.has(m)).slice(0, 300).map(libEntry);
       this.games = [...shownZXDB.filter(g => g.own), ...others, ...shownZXDB.filter(g => !g.own)].sort(byDate); // every medium: tapes, cartridges, disks

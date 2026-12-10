@@ -1,8 +1,8 @@
 from asm import *
 INTRO=[('i2-L',2.0,7.1,1,1)]
-mmend=clipdur('mm')
+dcend=clipdur('dc')
 segs=INTRO+[('tr-a',1.5,7.5,1),('tr-b',2.5,10,1.2),('to-zx80',1,11,1),('to-zx81',1,15,1),('to-48',1,10,1),
- ('mm',2.5,4,1),('mm',14.2,9.6,1,1),('mm',32.3,5.4,1,1),('mm',mmend-7,7,1),
+ ('dc',6.0,4,1),('dc',16.2,9.0,1,1),('dc',26.4,5.4,1,1),('dc',dcend-9,7,1),
  ('to-models',0.5,21,1),('to-md',0.5,12.5,1),('jy-L',1.8,9.6,1),('to-tools',0.5,21.5,1),('tr-f',2.6,9.0,1)]
 narr=[(0,1.95,'Remember the eighties?')]+[(i+1,o,t) for i,o,t in [(0,0.2,'Welcome to Zeddesk. Sinclair\'s home computers, all in one room.'),
  (1,0.3,'Every computer comes in its own box. Open it, and it lands on your desk.'),

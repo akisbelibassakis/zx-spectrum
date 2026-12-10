@@ -22,12 +22,12 @@ What is in them:
 - **Voice:** English, female (Kokoro model, voice `bf_emma`), one short line per scene. Without the Kokoro files `asm.py` falls back to espeak-ng (robot voice).
 - **Tape sound:** a tone and a burst/data noise made in code from the border stripes of the recorded clip (`states.py`, `asm.py`). The tape is trimmed to the real order of a program: header (tone + short burst), then data (tone + data). Two tones, not three.
 - **Captions:** drawn in the page (`lib.js` `cap`), English, large.
-- **Scenes:** shelf and 3D unboxing, channel changes, Manic Miner 4 loading from tape and playing (free fan sequel, from the catalogue), the joystick (PC desk: Kempston / Sinclair / Cursor; phone: the touch stick and FIRE), the magnifying glass, dragging, the manual, and the end card.
+- **Scenes:** shelf and 3D unboxing, channel changes, Deathchase (Micromega, 1983, an original: ZXDB lists it as Available) loading from tape and playing with the joystick, the joystick (PC desk: Kempston / Sinclair / Cursor; phone: the touch stick and FIRE), the magnifying glass, dragging, the manual, and the end card.
 - **End cards:** show https://akisbelibassakis.github.io/zeddesk/ and the fan-project note. Change the address in `trailer.js` and `portrait.js` (search for `Free in your browser`).
 
 ## Files
 - `lib.js` recording helper (`run`) and caption helper (`cap`). Settings from the environment: `PROMO_OUT` (output folder), `CLIP_SUFFIX` (added to every clip name), `CAP_BOTTOM` and `CAP_MAXW` (caption place on phones).
-- `trailer.js`, `tour.js`, `portrait.js`, `mm.js`, `joy.js`, `intro2.js` record the scenes (an optional argument picks one scene). `intro.js` is the first, simpler intro (not used any more); `joymock.js` and `more.js` made the mock pictures (the extra slide candidates are still in `intro2.js`, index 8 and up).
+- `trailer.js`, `tour.js`, `portrait.js`, `dc.js`, `mm.js` (Manic Miner 4, no longer used), `joy.js`, `intro2.js` record the scenes (an optional argument picks one scene). `intro.js` is the first, simpler intro (not used any more); `joymock.js` and `more.js` made the mock pictures (the extra slide candidates are still in `intro2.js`, index 8 and up).
 - `intro2.js` the intro. The ten slides in use are listed in `ORDER`; the times are in `P`.
 - `states.py` and `intro_states.py` write `<clip>_states.txt`: one letter per 0.1 s (`p` tone, `d` data, `b` blip, `-` silence) that `asm.py` turns into sound.
 - `music.py` the chiptune. `say.py` speaks the lines with Kokoro. `asm.py` joins the clips (cross-fades), mixes music, tape sound and voice, and writes the mp4.
@@ -35,8 +35,8 @@ What is in them:
 
 ## How to remake
 1. **Record the clips** (to `out/clips/*.webm`):
-   `node trailer.js` · `node tour.js` · `node portrait.js` (phone, 540x960) · `node mm.js` (Manic Miner, real-speed loading, PC) · `node joy.js` · `node intro2.js rec` (the intro, PC and phone).
-2. **Tape sound maps:** `python3 states.py mm 455:118:680:520` · `python3 states.py po-c 20:80:500:380` · `python3 intro_states.py`.
+   `node trailer.js` · `node tour.js` · `node portrait.js` (phone, 540x960) · `node dc.js` (Deathchase: `L` PC desk, `P` phone with captions, `G` phone playing; real-speed tape loading) · `node joy.js` · `node intro2.js rec` (the intro, PC and phone).
+2. **Tape sound maps:** `python3 states.py dc 455:118:680:520` · `python3 states.py dc-P 20:80:500:380` · `python3 intro_states.py`.
    The intro clips start 2.0 s after the page opens: check with a frame if you change the page or the machine.
 3. **Music:** `python3 music.py 60 out/music40.wav 132` · `python3 music.py 170 out/music170.wav 124` · `python3 music.py 65 out/music45p.wav 128`.
 4. **Voice (optional):** get the Kokoro files `kokoro-v1.0.int8.onnx` and `voices-v1.0.bin` from the GitHub release `model-files-v1.0` of `thewh1teagle/kokoro-onnx` (Apache 2.0; keep them outside the repo), make a Python venv with `kokoro-onnx soundfile numpy`, then
@@ -47,7 +47,7 @@ What is in them:
 
 ### The TikTok cut
 Captions must stay above TikTok's bottom buttons, and the intro must be fast, so the clips are recorded again with these settings:
-`export TIKTOK=1 CLIP_SUFFIX=-tt CAP_BOTTOM=24% CAP_MAXW=74%`, then `node portrait.js a`, `b`, `c`, `d` and `node intro2.js rec` (the faster intro and the bigger link on two lines), then `python3 intro_states.py` and `python3 states.py po-c-tt 20:80:500:380`, then `python3 mk_tiktok.py` (it also levels the loudness and encodes for phones). Put the same address in your bio or caption: links in a TikTok video are not clickable.
+`export TIKTOK=1 CLIP_SUFFIX=-tt CAP_BOTTOM=24% CAP_MAXW=74%`, then `node portrait.js a`, `b`, `d`, `CLIP_SUFFIX=-tt node dc.js P` (with the same settings) and `node intro2.js rec` (the faster intro and the bigger link on two lines), then `python3 intro_states.py` and `python3 states.py dc-P-tt 20:80:500:380`, then `python3 mk_tiktok.py` (it also levels the loudness and encodes for phones). Put the same address in your bio or caption: links in a TikTok video are not clickable.
 
 ## Things that went wrong before (look here first)
 - **A segment that asks for more seconds than its clip has** makes the video freeze after it (the cross-fade chain stops). `asm.py` now prints `WARNING segment ...`; fix the length in the `mk_*.py` file.
@@ -55,4 +55,5 @@ Captions must stay above TikTok's bottom buttons, and the intro must be fast, so
 - **Voice lines are tied to segment numbers.** If you add or remove a segment, change the numbers in `narr`. `asm.py` warns when a line is longer than its segment. Numerals are read badly by the voice ("1980"): write them as words.
 - **`node serve.js` stops by itself** between commands: if recording says `ERR_CONNECTION_REFUSED`, start it again.
 - **Recordings are in real time** (25 fps), so a slow machine may need longer waits in the scripts.
-- **Manic Miner needs keys held a moment** on a phone-size window (`press(k,{delay:300})`), and the order after loading is: any key, `1` (tune), Enter.
+- **Deathchase:** after loading press `2` (Kempston) with the joystick plugged in; hold the arrow up to speed up, left and right steer, Alt fires (on a phone: drag the touch stick up-left or up-right). Keys must be held a moment (`press(k,{delay:300})`). Manic Miner 4 (`mm.js`) needed: any key, `1` (tune), Enter. The original Manic Miner is "Distribution denied - still for sale" in ZXDB: do not use it.
+- **Games must be marked Available in ZXDB** (check with the catalogue search or `api.zxinfo.dk`); other 1980s originals that are: Hungry Horace, Horace Goes Skiing, Chequered Flag, Skool Daze, Ant Attack, Daley Thompson's Decathlon.

@@ -3,7 +3,7 @@
   "short_name": "ZX Spectrum",
   "description": "The ZX Spectrum 48K, Spectrum+, 128, +2, +3 and Microdrive on an 80s desk: TV, Datacorder, disk drive, Multiface and thousands of games.",
   "start_url": "./",
-  "scope": "./",
+  "scope": "/",
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone"],
   "background_color": "#5a4434",

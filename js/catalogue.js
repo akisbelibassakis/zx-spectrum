@@ -180,6 +180,9 @@ const wrap = (text, n) => {
   return lines;
 };
 const fit = (t, n) => { t = String(t == null ? '' : t); return t.length > n ? t.slice(0, n - 1) + '~' : t.padEnd(n); };
+// oldest first: by release year, then title; no known year goes last (stable, so equal ones keep their order)
+const yearOf = g => { const m = /^\s*(\d{4})/.exec(g.year == null ? '' : g.year); return m ? +m[1] : Infinity; };
+const byDate = (a, b) => { const x = yearOf(a), y = yearOf(b); return x === y ? naturally(a.title || '', b.title || '') : x < y ? -1 : 1; };
 const HOME_TOP = 8, HOME_ROWS = 12; // the first page: your libraries and what can be added, rows 8-19
 // a game in your libraries (all its versions), as a line of the list
 const libEntry = gr => ({ title: gr.base, year: gr.best.year, publisher: gr.best.publisher, genre: gr.best.folder, machine: '', files: [], local: gr.versions, loadable: true, why: '', own: true });
@@ -287,7 +290,7 @@ const catalogue = {
   filter(keep, fromScan) {
     const lib = this.scope, title = keep && this.games[this.sel] && this.games[this.sel].title;
     const list = this.query.trim() ? searchLibraries(this.query.trim(), lib) : lib.games;
-    this.games = groupGames(list.filter(deskFits)).map(libEntry);
+    this.games = groupGames(list.filter(deskFits)).map(libEntry).sort(byDate);
     this.sel = 0; this.top = 0;
     if (title) { const i = this.games.findIndex(g => g.title === title); if (i > 0) this.move(i); }
     this.checkShown();
@@ -495,7 +498,7 @@ const catalogue = {
     });
     if (this.ctl.signal.aborted) { this.busy = false; this.ctl = null; this.status = 'Cancelled'; redrawScreen(); return; }
     const mine = groupGames(found.filter(deskFits)); // one line per game of yours: tapes, or (+3) disks, or cartridges
-    this.games = mine.slice(0, 300).map(libEntry); this.sel = 0; this.top = 0;
+    this.games = mine.slice(0, 300).map(libEntry).sort(byDate); this.sel = 0; this.top = 0;
     this.status = (mine.length ? mine.length + ' yours - ' : '') + 'Searching ZXDB...'; redrawScreen();
     try {
       const fromZXDB = await searchZXDB(text, this.ctl.signal), used = new Set();
@@ -509,7 +512,7 @@ const catalogue = {
       });
       const shownZXDB = zxdb.filter(g => g.own || g.loadable).slice(0, 40); // only what can really be loaded here: nothing missing, denied or not in the archive
       const others = mine.filter(m => !used.has(m)).slice(0, 300).map(libEntry);
-      this.games = [...shownZXDB.filter(g => g.own), ...others, ...shownZXDB.filter(g => !g.own)];
+      this.games = [...shownZXDB.filter(g => g.own), ...others, ...shownZXDB.filter(g => !g.own)].sort(byDate); // every medium: tapes, cartridges, disks
       this.sel = 0; this.top = 0;
       const yours = this.games.filter(g => g.own).length;
       this.status = this.games.length ? this.games.length + ' found' + (yours ? ', ' + yours + ' yours' : '') : '!Nothing found';

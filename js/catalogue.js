@@ -71,10 +71,18 @@ async function fetchBytes(url, { signal, onProgress, firstWait = 30000, stallWai
   }
 }
 
+// ZXDB answers at most 100 titles per question and the ones it leaves out are arbitrary ("death" has 117, and Deathchase
+// is not among the first 100): when the answer is full, the question is asked again in the other order and the two joined
 async function searchZXDB(text, signal) {
   const url = ZXINFO + encodeURIComponent(text) + '?mode=compact&size=100&availability=Available&contenttype=SOFTWARE&machinetype=' + (deskMedia() === 'tapes80' ? 'ZX80' : deskMedia() === 'tapes81' ? 'ZX81' : 'ZXSPECTRUM');
-  const data = JSON.parse(new TextDecoder().decode(await fetchBytes(url, { signal, firstWait: 20000 })));
-  return data.hits.hits.map(h => {
+  const ask = async more => JSON.parse(new TextDecoder().decode(await fetchBytes(url + more, { signal, firstWait: 20000 }))).hits.hits;
+  let hits = await ask('');
+  if (hits.length >= 100) {
+    const seen = new Set(hits.map(h => h._id));
+    for (const h of await ask('&sort=title_asc')) if (!seen.has(h._id)) { seen.add(h._id); hits.push(h); }
+    for (const h of await ask('&sort=title_desc')) if (!seen.has(h._id)) { seen.add(h._id); hits.push(h); }
+  }
+  return hits.map(h => {
     const s = h._source;
     const files = [];
     for (const rel of s.releases || []) for (const f of rel.files || []) {
@@ -510,7 +518,8 @@ const catalogue = {
         const why = local.length ? '' : !g.available ? g.availability : !g.files.length ? (deskMedia() === 'tapes' ? 'No tape or snapshot' : 'No ' + medium(1) + ' release') : !files.length ? 'Not in the archive (after 2017)' : '';
         return { ...g, files: g.available ? files : [], local, own: local.length > 0, loadable: !why, why };
       });
-      const shownZXDB = zxdb.filter(g => g.own || g.loadable).slice(0, 40); // only what can really be loaded here: nothing missing, denied or not in the archive
+      const words = text.toLowerCase().split(/\s+/).filter(Boolean), startsLike = g => words.every(w => new RegExp('(^|[^a-z0-9])' + w.replace(/[^a-z0-9]/g, '')).test(g.title.toLowerCase())) ? 0 : 1; // a title with a word starting like the words typed ("death" -> Deathchase) first
+      const shownZXDB = zxdb.filter(g => g.own || g.loadable).sort((a, b) => startsLike(a) - startsLike(b)).slice(0, 100); // only what can really be loaded here: nothing missing, denied or not in the archive
       const others = mine.filter(m => !used.has(m)).slice(0, 300).map(libEntry);
       this.games = [...shownZXDB.filter(g => g.own), ...others, ...shownZXDB.filter(g => !g.own)].sort(byDate); // every medium: tapes, cartridges, disks
       this.sel = 0; this.top = 0;

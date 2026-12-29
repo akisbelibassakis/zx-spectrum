@@ -1,0 +1,49 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;overflow:hidden;font-family:Arial}
+#desk{position:fixed;inset:0;background:#6b4a32 repeating-linear-gradient(90deg,#6e4c33 0 90px,#664530 90px 92px)}
+#desk>div{position:absolute}#desk svg{display:block;width:100%;height:auto}
+.shelf{left:0;right:0;top:0;background:#c9b89a}.plank{position:absolute;left:0;right:0;bottom:0;height:9px;background:linear-gradient(#9a6a40,#6a4426);box-shadow:0 6px 10px #0008}
+.sign{position:absolute;right:12px;bottom:10px;background:#2a2118;color:#f0e2c0;font:bold 15px Georgia;letter-spacing:3px;padding:7px 54px 7px 14px;border-radius:3px}
+.hint{color:#fff;font:bold 12px Arial;text-shadow:0 1px 3px #000;text-align:center}
+.clip{overflow:hidden}
+</style><div id=desk></div>
+<script src="../../js/art81.js"></script><script src="art.js"></script>
+<script>
+const W=innerWidth,H=innerHeight,desk=document.getElementById('desk');
+const P=new URLSearchParams(location.search), mode=P.get('m')||'pc';
+const add=(html,x,y,w,cls='')=>{const d=document.createElement('div');d.className=cls;d.style.cssText=`left:${x}px;top:${y}px;width:${w}px`;d.innerHTML=html;desk.appendChild(d);return d;};
+const T=mode==='pc'?64:(H<500?34:52);
+const sh=add(`<div class=plank></div>${mode==='pc'?'<div class=sign>TIMELINE</div>':''}`,0,0,W,'shelf');sh.style.height=T+'px';sh.style.width='';sh.style.right='0';
+function fill(el){el.querySelector('#qlscr').innerHTML=QLART.SCREEN;}
+if(mode==='pc'){
+ const MM={mon:378,ql:470,rack:110,man:150,glass:70},R={mon:560/600,ql:300/940,rack:190/120,man:300/272};
+ const h=H-T, colw=150, G=16;
+ const s=Math.min((W-24)/(colw+G+470+60),(h-16)/(378*R.mon+8+470*R.ql));
+ const mw=MM.mon*s,qw=MM.ql*s,mh=mw*R.mon,qh=qw*R.ql;
+ const total=(colw+G)*s+qw, x0=(W-total)/2+(colw+G)*s, top=T+Math.max(8,(h-(mh+8*s+qh))/2);
+ const mx=x0+(qw-mw)/2;
+ fill(add(QLART.monitor(),mx,top,mw));
+ add(QLART.qlcase(),x0,top+mh+8*s,qw);
+ const cx=x0-(colw+G)*s;
+ const rw=MM.rack*s;add(QLART.cartRack(),cx+(colw*s-rw)/2+ (0),top,rw);
+ const mnw=MM.man*s;add(QLART.manualQL(),cx,H-16-mnw*R.man,mnw);
+ add(QLART.glass(),mx+mw+14*s,top+mh*0.55,MM.glass*s);
+ // the glass hint
+}else if(mode==='up'){
+ const pad=12, mw=W-2*pad;fill(add(QLART.monitor(),pad,T+8,mw));
+ const mh=mw*560/600, gy=T+8+mh+8;
+ // strip: rack, manual, glass
+ const gh=100;add(QLART.cartRack(),pad,gy,gh*120/190);add(QLART.manualQL(),pad+gh*120/190+14,gy,gh*272/300);add(QLART.glass(),pad+gh*(120+268)/190*0.5+gh*0.6+40,gy+6,gh*.8);
+ // the QL: its keyboard (74% of the case) as wide as the screen, the rest beyond the edge
+ const qw=mw/0.80,qy=gy+gh+14;const box=add('',0,qy,W,'clip');box.style.height=(qw*300/940+6)+'px';
+ const q=document.createElement('div');q.style.cssText=`position:absolute;left:${pad}px;top:0;width:${qw}px`;q.innerHTML=QLART.qlcase();box.appendChild(q);
+ add('<span>◄ drag the machine ►</span>',0,qy+qw*300/940+10,W,'hint');
+}else{ // sideways
+ const pad=10,hh=H-T-2*pad,mw=Math.min(hh*600/560,W*.42);fill(add(QLART.monitor(),pad,T+pad,mw));
+ const rx=pad+mw+pad,rw=W-rx-pad;
+ const gh=Math.min(hh*.33,90);add(QLART.cartRack(),rx,T+pad,gh*120/190);add(QLART.manualQL(),rx+gh*120/190+12,T+pad,gh*272/300);add(QLART.glass(),rx+gh*(120/190+272/300)+30,T+pad+4,gh*.8);
+ const qw=rw/0.80,qy=T+pad+gh+10;const box=add('',rx-pad,qy,rw+pad+pad,'clip');box.style.height=(qw*300/940+6)+'px';
+ const q=document.createElement('div');q.style.cssText=`position:absolute;left:${pad}px;top:0;width:${qw}px`;q.innerHTML=QLART.qlcase();box.appendChild(q);
+ add('<span>◄ drag the machine ►</span>',rx,qy+qw*300/940+8,rw,'hint');
+}
+</script>

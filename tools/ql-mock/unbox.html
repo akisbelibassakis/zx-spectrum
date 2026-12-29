@@ -1,0 +1,45 @@
+<!doctype html><meta charset=utf-8>
+<style>html,body{margin:0;height:100%;overflow:hidden;font-family:Arial}
+body{background:#d9c8a6}
+.scene{position:absolute;inset:0;perspective:1500px;perspective-origin:50% -300px}
+.rig{position:absolute;left:50%;top:330px;transform-style:preserve-3d;transform:rotateX(56deg)}
+.rig div{position:absolute;transform-style:preserve-3d;box-sizing:border-box}
+.face{backface-visibility:visible}
+.art{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.cap{position:absolute;left:0;right:0;text-align:center;font:600 18px Georgia;color:#4b3a22;top:12px}
+.grain{background:#f4f2ee radial-gradient(circle,#dcd9d2 0 .8px,transparent 1.2px) 0 0/5px 5px}
+</style>
+<div class=scene id=sc></div>
+<script src="../../js/art81.js"></script><script src="art.js"></script>
+<script>
+const P=new URLSearchParams(location.search),mode=P.get('m')||'open';
+const sc=document.getElementById('sc'),S=1.15;               // px per mm
+const BW=540*S,BD=387*S,BH=70*S;                              // the box: 540 x 387 x 70 mm
+const MW=470*S,MD=147*S;                                      // the QL
+const css=(o)=>Object.entries(o).map(([k,v])=>`${k}:${v}`).join(';');
+if(mode==='box'){ // the closed box, front view, to be shown at the shelf size
+  sc.style.perspective='none';
+  sc.innerHTML=`<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:${BW}px;height:${BD}px;background:linear-gradient(135deg,#d9dce0,#c0c4ca 60%,#d2d5d9);box-shadow:0 14px 30px #0007;overflow:hidden;font-family:'Gill Sans','Gill Sans MT','Trebuchet MS',Arial">
+   <div style="position:absolute;right:28px;top:22px;width:130px;height:44px;background:#111"></div><div style="position:absolute;right:36px;top:27px;width:114px">${Art81.BOX.ql ? '' : ''}<svg viewBox="0 0 276 60" width="114">${Art81.LOGO('#e8e8e8')}</svg></div>
+   <div style="position:absolute;left:96px;top:70px;font-size:96px;color:#0d0d0d;letter-spacing:-1px;line-height:1">Sinclair QL</div>
+   <div style="position:absolute;right:86px;top:150px;width:62px;height:62px;border-radius:50%;background:#f1d21a;transform:rotate(-10deg);font:bold 8px Arial;text-align:center;line-height:9px;padding-top:15px;box-sizing:border-box;color:#222">ONE YEAR<br>GUARANTEE</div>
+   <div style="position:absolute;left:30px;top:205px;width:470px;transform-origin:0 0;transform:matrix(1,-.09,-.08,.8,0,40)">${QLART.qlcase()}</div></div>`;
+}else{
+ const lid=`<div class=face style="${css({left:0,top:0,width:BW+'px',height:BD+'px','transform-origin':'0 0',transform:'rotateX(112deg)',background:'linear-gradient(#c9b48c,#b79f72)',border:'3px solid #0c0c0c'})}"><div class=cap style="position:absolute;top:auto;bottom:10px;opacity:.5;font-size:15px">inside of the lid</div></div>`;
+ const wall=(css_)=>`<div style="${css_}background:#0c0c0d"></div>`;
+ const pocketX=(BW-MW)/2-6,pocketY=(BD-MD)/2-4;
+ const foam=`<div class=grain style="${css({left:'14px',top:'14px',width:BW-28+'px',height:BD-28+'px',transform:`translateZ(${BH*.85}px)`,border:'1px solid #cfccc5','box-shadow':'0 0 0 2px #e7e5e0'})}"></div>
+ <div style="${css({left:'14px',top:'14px',width:BW-28+'px',height:BD-28+'px',transform:`translateZ(${BH*.6}px)`,background:'#e4e1da'})}"></div>`;
+ const pocket=`<div style="${css({left:pocketX+'px',top:pocketY+'px',width:MW+12+'px',height:MD+8+'px',transform:`translateZ(${BH*.86}px)`,background:"#0a0a0b",'box-shadow':'inset 0 0 18px #000'})}"></div>
+ <div style="${css({left:pocketX-34+'px',top:(BD/2-44)+'px',width:'88px',height:'88px','border-radius':'50%',transform:`translateZ(${BH*.86}px)`,background:'#c9c6bf'})}"></div>
+ <div style="${css({left:pocketX+MW+12-54+'px',top:(BD/2-44)+'px',width:'88px',height:'88px','border-radius':'50%',transform:`translateZ(${BH*.86}px)`,background:'#c9c6bf'})}"></div>`;
+ const ZB=BH*.9, ql=`<div class=face style="${css({left:(BW-MW)/2+'px',top:(BD-MD)/2+'px',width:MW+'px',height:MD+'px',transform:`translateZ(${ZB+0}px)`})}"><div style="width:100%;height:100%">${QLART.qlcase().replace('<svg ','<svg width="100%" height="100%" preserveAspectRatio="none" ')}</div></div>
+ <div style="${css({left:(BW-MW)/2+'px',top:(BD+MD)/2+'px',width:MW+'px',height:'34px','transform-origin':'0 0',transform:`translateZ(${ZB}px) rotateX(-90deg)`,background:'linear-gradient(#1b1b1d,#0a0a0b)'})}"></div>`;
+ sc.innerHTML=`<div class=rig style="margin-left:${-BW/2}px;width:${BW}px;height:${BD}px">
+  <div style="${css({left:0,top:0,width:BW+'px',height:BD+'px',background:'#0b0b0c',transform:'translateZ(0)'})}"></div>
+  ${wall(`left:0;top:0;width:${BW}px;height:${BH}px;transform-origin:0 0;transform:rotateX(90deg);`)}
+  ${wall(`left:0;top:${BD}px;width:${BW}px;height:${BH}px;transform-origin:0 0;transform:rotateX(90deg);`)}
+  ${wall(`left:0;top:0;width:${BD}px;height:${BH}px;transform-origin:0 0;transform:rotateZ(90deg) rotateX(-90deg) translateY(${-BH}px)`)}
+  ${foam}${pocket}${ql}${lid}</div>`;
+}
+</script>

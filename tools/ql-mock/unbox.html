@@ -25,21 +25,45 @@ if(mode==='box'){ // the closed box, front view, to be shown at the shelf size
    <div style="position:absolute;right:86px;top:150px;width:62px;height:62px;border-radius:50%;background:#f1d21a;transform:rotate(-10deg);font:bold 8px Arial;text-align:center;line-height:9px;padding-top:15px;box-sizing:border-box;color:#222">ONE YEAR<br>GUARANTEE</div>
    <div style="position:absolute;left:30px;top:205px;width:470px;transform-origin:0 0;transform:matrix(1,-.09,-.08,.8,0,40)">${QLART.qlcase()}</div></div>`;
 }else{
- const lid=`<div class=face style="${css({left:0,top:0,width:BW+'px',height:BD+'px','transform-origin':'0 0',transform:'rotateX(112deg)',background:'linear-gradient(#c9b48c,#b79f72)',border:'3px solid #0c0c0c'})}"><div class=cap style="position:absolute;top:auto;bottom:10px;opacity:.5;font-size:15px">inside of the lid</div></div>`;
- const wall=(css_)=>`<div style="${css_}background:#0c0c0d"></div>`;
- const pocketX=(BW-MW)/2-6,pocketY=(BD-MD)/2-4;
- const foam=`<div class=grain style="${css({left:'14px',top:'14px',width:BW-28+'px',height:BD-28+'px',transform:`translateZ(${BH*.85}px)`,border:'1px solid #cfccc5','box-shadow':'0 0 0 2px #e7e5e0'})}"></div>
- <div style="${css({left:'14px',top:'14px',width:BW-28+'px',height:BD-28+'px',transform:`translateZ(${BH*.6}px)`,background:'#e4e1da'})}"></div>`;
- const pocket=`<div style="${css({left:pocketX+'px',top:pocketY+'px',width:MW+12+'px',height:MD+8+'px',transform:`translateZ(${BH*.86}px)`,background:"#0a0a0b",'box-shadow':'inset 0 0 18px #000'})}"></div>
- <div style="${css({left:pocketX-34+'px',top:(BD/2-44)+'px',width:'88px',height:'88px','border-radius':'50%',transform:`translateZ(${BH*.86}px)`,background:'#c9c6bf'})}"></div>
- <div style="${css({left:pocketX+MW+12-54+'px',top:(BD/2-44)+'px',width:'88px',height:'88px','border-radius':'50%',transform:`translateZ(${BH*.86}px)`,background:'#c9c6bf'})}"></div>`;
- const ZB=BH*.9, ql=`<div class=face style="${css({left:(BW-MW)/2+'px',top:(BD-MD)/2+'px',width:MW+'px',height:MD+'px',transform:`translateZ(${ZB+0}px)`})}"><div style="width:100%;height:100%">${QLART.qlcase().replace('<svg ','<svg width="100%" height="100%" preserveAspectRatio="none" ')}</div></div>
- <div style="${css({left:(BW-MW)/2+'px',top:(BD+MD)/2+'px',width:MW+'px',height:'34px','transform-origin':'0 0',transform:`translateZ(${ZB}px) rotateX(-90deg)`,background:'linear-gradient(#1b1b1d,#0a0a0b)'})}"></div>`;
+ const U=(v)=>v+'px';
+ // helpers: a block with a top and four walls, in the box's flat plane (x right, y towards you, z up)
+ const wallF=(x,y,w,z0,h,bg)=>{let o='';for(let a=0;a<w;a+=100){const ww=Math.min(100.6,w-a);o+=`<div style="${css({left:U(x+a),top:U(y),width:U(ww),height:U(h),'transform-origin':'0 0',transform:`translateZ(${z0}px) rotateX(90deg)`,background:bg})}"></div>`;}return o;};
+ const wallS=(x,y,d,z0,h,bg)=>`<div style="${css({left:0,top:0,width:U(d),height:U(h),'transform-origin':'0 0',transform:`translate3d(${x}px,${y}px,${z0}px) rotateZ(90deg) rotateX(90deg)`,background:bg})}"></div>`;
+ const block=(x,y,w,d,z0,h,top,cl)=>`${wallF(x,y+d,w,z0,h,cl[0])}${wallF(x,y,w,z0,h,cl[1])}${wallS(x,y,d,z0,h,cl[2])}${wallS(x+w,y,d,z0,h,cl[2])}<div style="${css({left:U(x),top:U(y),width:U(w),height:U(d),transform:`translateZ(${z0+h}px)`,background:top.bg,'-webkit-mask':top.mask||'none',mask:top.mask||'none'})}"></div>`;
+ const FOAM=['linear-gradient(#e2dfd8,#cdc9c0)','linear-gradient(#b9b5ab,#cfcbc2)','linear-gradient(90deg,#d6d2c9,#c3bfb5)'];
+ const GRAIN='radial-gradient(circle at 50% 50%,#d6d2c8 0 1px,transparent 1.7px) 0 0/4px 4px, radial-gradient(circle at 25% 30%,#e6e3dc 0 1.3px,transparent 2.2px) 0 0/7px 7px, #f6f4f0';
+ // sizes
+ const m=14, FT=BH*.84, MH=48*S, FLOOR=FT-MH-4;                    // the foam's top, the machine's height, the pocket floor
+ const px=(BW-MW)/2-3, py=(BD-MD)/2-3, pw=MW+6, pd=MD+6;          // the pocket, 3 px gap all round
+ const R=34, cy=py+pd/2;                                           // the finger notches ("ears")
+ const nl={x:px,y:cy}, nr={x:px+pw,y:cy};
+ // foam frame round the pocket (four blocks); the end blocks carry the notches
+ const maskFor=(cx,cyy,x0,y0)=>`radial-gradient(circle at ${cx-x0}px ${cyy-y0}px,transparent ${R}px,#000 ${R+.6}px)`;
+ // the foam: ONE top slab with the pocket and the two notches cut out (clip-path), plus its outer walls and the pocket's walls
+ const fw=BW-2*m, fd=BD-2*m, X=v=>v-m, Y=v=>v-m;
+ const hole=`M${X(px)} ${Y(py)} H${X(px+pw)} V${Y(cy-R)} A${R} ${R} 0 0 1 ${X(px+pw)} ${Y(cy+R)} V${Y(py+pd)} H${X(px)} V${Y(cy+R)} A${R} ${R} 0 0 1 ${X(px)} ${Y(cy-R)} Z`;
+ const clip=`path(evenodd,'M0 0 H${fw} V${fd} H0 Z ${hole}')`;
+ let foam=`<div style="${css({left:U(m),top:U(m),width:U(fw),height:U(fd),transform:`translateZ(${FT}px)`,background:GRAIN,'clip-path':clip})}"></div>`;
+ foam+=wallF(m,m+fd,fw,0,FT,FOAM[0])+wallF(m,m,fw,0,FT,FOAM[1])+wallS(m,m,fd,0,FT,FOAM[2])+wallS(m+fw,m,fd,0,FT,FOAM[2]);
+ // the pocket's four walls
+ foam+=wallF(px,py,pw,FLOOR,FT-FLOOR,FOAM[1])+wallF(px,py+pd,pw,FLOOR,FT-FLOOR,FOAM[0])+wallS(px,py,pd,FLOOR,FT-FLOOR,FOAM[2])+wallS(px+pw,py,pd,FLOOR,FT-FLOOR,FOAM[2]);
+ // the notch walls: a half-round wall of short pieces, cut down to the pocket floor
+ let ears='';
+ for(const [c,sgn] of [[nl,-1],[nr,1]]){
+  const N=14; for(let i=0;i<N;i++){const a0=(-90+180*i/N)*Math.PI/180,a1=(-90+180*(i+1)/N)*Math.PI/180;
+   const x0=c.x+sgn*R*Math.cos(a0),y0=c.y+R*Math.sin(a0),x1=c.x+sgn*R*Math.cos(a1),y1=c.y+R*Math.sin(a1),L=Math.hypot(x1-x0,y1-y0),th=Math.atan2(y1-y0,x1-x0)*180/Math.PI;
+   const sh=i/N; ears+=`<div style="${css({left:0,top:0,width:U(L+.6),height:U(FT-FLOOR),'transform-origin':'0 0',transform:`translate3d(${x0}px,${y0}px,${FLOOR}px) rotateZ(${th}deg) rotateX(90deg)`,background:`linear-gradient(#cfcbc2,#9d998f)`,filter:`brightness(${.8+.35*Math.abs(Math.sin(a0))})`})}"></div>`;}
+  ears+=`<div style="${css({left:U(c.x-R),top:U(c.y-R),width:U(2*R),height:U(2*R),'border-radius':'50%',transform:`translateZ(${FLOOR}px)`,background:'#7d7a72'})}"></div>`;
+ }
+ const floor=`<div style="${css({left:U(px),top:U(py),width:U(pw),height:U(pd),transform:`translateZ(${FLOOR}px)`,background:'#17171a','box-shadow':'inset 0 0 12px #000'})}"></div>`;
+ // the QL in its pocket: the case top flush a little under the foam, the lid part a little higher
+ const qx=px+3,qy=py+3, TOP=FT-3, kw=MW*.707;
+ let ql=block(qx,qy,MW,MD,FLOOR+2,TOP-FLOOR-2,{bg:'none'},['linear-gradient(#232326,#101012)','#18181a','linear-gradient(90deg,#1d1d20,#101012)']);
+ ql+=`<div style="${css({left:U(qx),top:U(qy),width:U(MW),height:U(MD),transform:`translateZ(${TOP}px)`})}">${QLART.qlcase().replace('<svg ','<svg width="100%" height="100%" preserveAspectRatio="none" ')}</div>`;
+ const lid=`<div style="${css({left:0,top:0,width:U(BW),height:U(BD),'transform-origin':'0 0',transform:'rotateX(112deg)',background:'linear-gradient(#c9b48c,#b79f72)',border:'3px solid #0c0c0c'})}"></div>`;
  sc.innerHTML=`<div class=rig style="margin-left:${-BW/2}px;width:${BW}px;height:${BD}px">
-  <div style="${css({left:0,top:0,width:BW+'px',height:BD+'px',background:'#0b0b0c',transform:'translateZ(0)'})}"></div>
-  ${wall(`left:0;top:0;width:${BW}px;height:${BH}px;transform-origin:0 0;transform:rotateX(90deg);`)}
-  ${wall(`left:0;top:${BD}px;width:${BW}px;height:${BH}px;transform-origin:0 0;transform:rotateX(90deg);`)}
-  ${wall(`left:0;top:0;width:${BD}px;height:${BH}px;transform-origin:0 0;transform:rotateZ(90deg) rotateX(-90deg) translateY(${-BH}px)`)}
-  ${foam}${pocket}${ql}${lid}</div>`;
+  <div style="${css({left:0,top:0,width:U(BW),height:U(BD),background:'#0b0b0c'})}"></div>
+  ${wallF(0,BD,BW,0,BH,'#0b0b0c')}${wallF(0,0,BW,0,BH,'#0b0b0c')}${wallS(0,0,BD,0,BH,'#0b0b0c')}${wallS(BW,0,BD,0,BH,'#0b0b0c')}
+  ${foam}${floor}${ears}${ql}${lid}</div>`;
 }
 </script>

@@ -2,7 +2,7 @@
 // size (the mock-ups the owner approved: tools/ql-mock/). The QL itself is js/ql.js; this file is its screen, keyboard (a PC's keys and a
 // click on the drawn keys), sound and the desk. On a PC everything is to one real scale; on a phone the keyboard fills the width and
 // the rest of the QL (the Microdrives) is pushed into view with a finger. Not done yet: the magnifying glass, dragging things about,
-// the real rack (cartridges) and the manual.
+// the manual.
 'use strict';
 
 const DeskQL = (() => {
@@ -27,6 +27,7 @@ const DeskQL = (() => {
     for (let i = 0; i < bin.length; i++) rom[i] = bin.charCodeAt(i);
     ql.loadROM(rom); ql.reset();
     ql.onSound = playSound;
+    QLCarts.init(el, () => ql, (m, err) => status(m, err), () => openFile());
     return ql;
   }
 
@@ -116,7 +117,7 @@ const DeskQL = (() => {
 
   // the rest of the desk
   q('.man').onclick = () => status('The QL manual: coming (the booklet is the last step of version 2.1)');
-  q('.rack').onclick = () => status('The cartridge rack: coming (Microdrive cartridges are the next step)');
+  q('.rack').onclick = () => { machine(); QLCarts.toggle(); };
 
   // ---- on a phone the QL is wider than the screen: a finger (or the mouse) pushes it along ----
   let panning = null, panX = 0, panMin = 0;
@@ -139,9 +140,11 @@ const DeskQL = (() => {
   let debt = 0;
   function frame(dt) {
     const m = machine();
-    debt += dt * 50 / 1000;
-    let n = Math.min(Math.floor(debt), turbo ? 40 : 4);
-    debt -= n; if (debt > 4) debt = 0;
+    const fast = QLCarts.fast && m.mdv.active;          // a Microdrive is running: the tape goes about 8 times faster than the real one (the real QL takes a minute to load a game)
+    debt += dt * 50 / 1000 * (fast ? 8 : 1);
+    const cap = turbo || fast ? 40 : 4;
+    let n = Math.min(Math.floor(debt), cap);
+    debt -= n; if (debt > cap) debt = 0;
     while (n-- > 0) m.runFrame();
     m.render(px); g.putImageData(img, 0, 0);
   }
@@ -208,5 +211,5 @@ const DeskQL = (() => {
   function show() { el.hidden = false; document.body.classList.add('mql'); layout(); machine(); }
   function hide() { el.hidden = true; document.body.classList.remove('mql'); stopSound(); letGo(); }
   function reset() { machine().reset(); osd('Reset'); }
-  return { el, show, hide, frame, onKey, osd, reset, layout, get ql() { return machine(); } };
+  return { el, get carts() { machine(); return QLCarts; }, show, hide, frame, onKey, osd, reset, layout, get ql() { return machine(); } };
 })();

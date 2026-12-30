@@ -21,3 +21,19 @@ body.mql { overflow: hidden; }
 #deskql .clip { overflow: hidden; touch-action: pan-y; }
 #deskql .clip .case { cursor: grab; }
 #deskql .hint { color: #fff; font: bold 12px Arial; text-shadow: 0 1px 3px #000; text-align: center; pointer-events: none; }
+
+/* the cartridge panel (js/qlcarts.js) */
+#deskql .qcarts { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); width: min(460px, 96%); max-height: calc(100% - 16px); overflow: auto; z-index: 20; background: #15151a; color: #eee; border: 2px solid #777; border-radius: 8px; box-shadow: 0 6px 24px #000a; font: 13px/1.35 Arial, sans-serif; padding: 8px 10px; }
+#deskql .qcarts[hidden] { display: none; }
+#deskql .qchead { font-weight: bold; font-size: 15px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+#deskql .qctitle { margin: 10px 0 4px; font-weight: bold; border-top: 1px solid #444; padding-top: 6px; }
+#deskql .qctitle span { font-weight: normal; color: #aaa; font-size: 12px; }
+#deskql .qcrow { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; padding: 3px 0; }
+#deskql .qcname { flex: 1 1 120px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#deskql .qcnone { color: #999; }
+#deskql .qcarts button { background: #2c2c35; color: #fff; border: 1px solid #666; border-radius: 4px; padding: 3px 8px; font: inherit; cursor: pointer; }
+#deskql .qcarts button:hover { background: #3d3d4a; }
+#deskql .qcfoot { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
+#deskql .qcnote { margin-top: 8px; color: #aaa; font-size: 12px; }
+#deskql .qcnote code { color: #9f9; }
+#deskql .qcfast { display: block; margin-top: 8px; color: #ccc; font-size: 12px; cursor: pointer; }

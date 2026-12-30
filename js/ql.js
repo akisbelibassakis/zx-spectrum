@@ -8,6 +8,7 @@
 'use strict';
 (function (global) {
   const M68k = global.M68k || (typeof require !== 'undefined' ? require('./m68k.js') : null);
+  const QLMdv = global.QLMdv || (typeof require !== 'undefined' ? require('./qlmdv.js') : null);
 
   // The keyboard matrix ("keyrow": row 7 = SHIFT CTRL ALT in bits 0-2, then x v / n , in bits 3-7), taken from Minerva's keytab in tb/kbenc.asm.
   // KEYS[name] = [row, column]; SHIFT, CTRL and ALT are separate (see setModifier).
@@ -38,6 +39,7 @@
       this.tctrl = 0; this.mctrl = 0; this.tdata = 0;
       this.mdvChain = [0, 0, 0, 0, 0, 0, 0, 0]; this.mdvSel = 0;   // the Microdrive select chain: a 1 is clocked along it; mdvSel = the drive selected (1-8, or 0)
       this.baud = 0;
+      this.mdv = new QLMdv.Mdv(this);   // the Microdrives (js/qlmdv.js)
       // ZX8301
       this.mcStat = 0;
       // the IPC
@@ -53,12 +55,12 @@
       this.clockFromHost();
     }
     setRAM(kb) { this.ramKB = kb; this.ram = new Uint8Array(kb * 1024); }
-    loadROM(bytes) { this.rom.fill(0); this.rom.set(bytes.subarray(0, 0xC000)); }
+    loadROM(bytes) { this.rom.fill(0); this.rom.set(bytes.subarray(0, 0xC000)); this.mdv.setROM(this.rom); }
     clockFromHost() { // the QL counts seconds from 1 January 1961; the host's own local time is used
       const d = new Date(); this.seconds = Math.floor(d.getTime() / 1000) - d.getTimezoneOffset() * 60 + 283996800;
     }
     resetPeripherals() { // the RESET instruction, and the power-on reset
-      this.intr = 0; this.intrMask = 0; this.mcStat = 0; this.mdvChain.fill(0); this.mdvSel = 0; this.kq = []; this.held = null; this.ipcSt = 0; this.ipcN = 0; this.soundLeft = 0; this.cpu.ipl = 0;
+      this.intr = 0; this.intrMask = 0; this.mcStat = 0; this.mdvChain.fill(0); this.mdvSel = 0; this.mdv.select(0); this.kq = []; this.held = null; this.ipcSt = 0; this.ipcN = 0; this.soundLeft = 0; this.cpu.ipl = 0;
     }
     reset() { this.ram.fill(0); this.resetPeripherals(); this.cpu.reset(); }
 
@@ -83,9 +85,10 @@
         case 0x01: return (this.seconds >>> 16) & 255;
         case 0x02: return (this.seconds >>> 8) & 255;
         case 0x03: return this.seconds & 255;
-        case 0x20: return (this.ipcOut ? 0x80 : 0) | 0x08;                       // IPC data bit, ready (bit 6 clear), gap normal
-        case 0x21: { this.rdToggle ^= 1; return (this.rdToggle ? 0x80 : 0) | 0x40 | ((this.frame & 1) ? 0x20 : 0) | (this.intr & 0x1F); }
-        default: return 0;                                                         // the Microdrive tracks (M4)
+        case 0x20: this.mdv.skipFor(this.cpu.ppc); return (this.ipcOut ? 0x80 : 0) | this.mdv.status();   // IPC data bit, then the Microdrive's gap / byte ready / buffer full
+        case 0x21: { this.rdToggle ^= 1; return (this.rdToggle ? 0x80 : 0) | (this.mdvSel ? 0 : 0x40) | ((this.frame & 1) ? 0x20 : 0) | (this.intr & 0x1F); }
+        case 0x22: case 0x23: return this.mdv.track();                            // the Microdrive tracks
+        default: return 0;
       }
     }
     ioWrite(a, v) {
@@ -97,7 +100,7 @@
         case 0x03: this.ipcWrite(v); break;
         case 0x20: this.mdvControl(v); break;
         case 0x21: this.intr &= ~(v & 0x1F); this.intrMask = v >> 5; this.updateIrq(); break;
-        case 0x22: this.tdata = v; break;
+        case 0x22: this.tdata = v; this.mdv.data(v); break;
         default: this.mcStat = v; break;                                           // (older QLs decode mc_stat here too)
       }
     }
@@ -105,12 +108,13 @@
     mdvControl(v) {
       if ((this.mctrl & 2) && !(v & 2)) {
         this.mdvChain.pop(); this.mdvChain.unshift(v & 1);
-        this.mdvSel = this.mdvChain.indexOf(1) + 1;
+        const sel = this.mdvChain.indexOf(1) + 1;
+        if (sel !== this.mdvSel) { this.mdvSel = sel; this.mdv.select(sel); }
       }
-      this.mctrl = v; this.updateIrq();
+      this.mctrl = v; this.mdv.control(v); this.updateIrq();
     }
     updateIrq() { // all the ZX8302's interrupts are level 2; transmit, interface and gap need their mask bits
-      if (this.mdvSel) this.intr |= 1;                     // with no cartridge in the drive there is only gap (the driver reads it, finds nothing and gives up)
+      if (this.mdvSel && !this.mdv.active) this.intr |= 1; // with no cartridge in the drive there is only gap (the driver reads it, finds nothing and gives up)
       let on = this.intr & 0x18;
       if ((this.intr & 4) && (this.intrMask & 4)) on |= 4;
       if ((this.intr & 2) && (this.intrMask & 2)) on |= 2;
@@ -208,7 +212,11 @@
     // one 50 Hz frame: run the CPU for 150,000 clocks (7.5 MHz), then the frame interrupt
     runFrame() {
       const cpu = this.cpu, target = cpu.cyc + this.frameClocks;
-      while (cpu.cyc < target) cpu.step();
+      const mdv = this.mdv;
+      while (cpu.cyc < target) {
+        if (mdv.active) { const t = Math.min(target, cpu.cyc + 300); while (cpu.cyc < t) cpu.step(); mdv.sync(); }   // the tape turns: gap interrupts come on time
+        else cpu.step();
+      }
       this.frame++;
       if (this.soundLeft > 0 && this.soundLeft < 1e8) this.soundLeft--;
       if (!(this.frame % 50)) this.seconds = (this.seconds + 1) >>> 0;

@@ -498,7 +498,11 @@ function loadFile(name, bytes, opts = {}) {
       lastName = name; startAudio();
       return true;
     }
-    if (onQL() && ext === 'mdr') { status('QL cartridges: coming (the next step of version 2.1)', true); return false; }
+    if (ext === 'mdv') { // a QL Microdrive cartridge: onto the QL's desk, into a drive
+      if (!onQL()) setModel('ql', true);
+      return DeskQL.carts.openFile(name, bytes);
+    }
+    if (onQL() && ext === 'mdr') { status('That is a Spectrum cartridge (.mdr). The QL uses .mdv files.', true); return false; }
     if (offSpectrum() && ['tap', 'tzx', 'sna', 'z80', 'mdr'].includes(ext)) setModel(lastSpectrum(), true); // a Spectrum file: back to the Spectrum
     if (ext === 'rom' || ([8192, 16384, 32768, 65536].includes(bytes.length) && !['tap', 'tzx', 'sna', 'z80', 'dsk', 'mdr'].includes(ext))) {
       const m = zx.loadROM(bytes);

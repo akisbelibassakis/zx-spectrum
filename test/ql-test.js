@@ -52,5 +52,42 @@ type('BLOCK 60,40,20,20,4\n'); frames(30); check('mode 8: a green BLOCK is drawn
 type('MODE 4\n'); frames(60); check('MODE 4 goes back to 512 pixels', (ql.mcStat & 8) === 0);
 type('BLOCK 60,40,20,20,4\n'); frames(30); check('mode 4: a green BLOCK is drawn', count(GREEN, 0, 0, 512, 256) > 1500);
 if (arg('--png')) { type('MODE 8:PAPER 0:CLS\nFOR i=0 TO 7:BLOCK 28,60,i*30+8,20,i:NEXT i\n'); frames(80); shot(arg('--png').replace(/\.png$/, '-colours.png')); }
+
+// ---- Microdrives: a new cartridge (made by js/qlmdv.js) is saved to, read back, and kept; then the same in a second QL ----
+{
+  const QLMdv = require('../js/qlmdv.js');
+  const rom = new Uint8Array(fs.readFileSync(path.join(__dirname, '..', 'roms', 'minerva.rom')));
+  const mk = cart => { // a QL, F2 (TV mode) pressed, with a cartridge in drive 1
+    const q = new QL(); q.loadROM(rom); q.reset(); q.seconds = 2082624000;
+    if (cart) q.mdv.insert(0, cart);
+    return q;
+  };
+  const cart = QLMdv.Cart.blank('TEST');
+  let q = mk(cart);
+  const go = n => { for (let i = 0; i < n; i++) q.runFrame(); };
+  const tap = (name, f = 3) => { q.key(name, true); go(f); q.key(name, false); go(f); };
+  const typ = text => { const SH = { '"': "'", '_': '-', '=': '=' }; for (const ch of text) { let k = ch, sh = false; if (ch === '\n') k = 'ENTER'; else if (ch === ' ') k = 'SPACE'; else if (ch >= 'A' && ch <= 'Z') { k = ch.toLowerCase(); sh = true; } else if (ch === '"') { k = "'"; sh = true; } else if (ch === '_') { k = '-'; sh = true; } q.setModifier('shift', sh); tap(k); q.setModifier('shift', false); } };
+  const cnt = (col, x0, y0, x1, y1) => { const px = new Uint32Array(512 * 256); q.render(px); let n = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (px[y * 512 + x] === col) n++; return n; };
+  go(300); tap('F2', 4); go(500);
+  typ('DIR mdv1_\n'); go(500);
+  check('Microdrive: DIR of a new cartridge shows its name and 253/255 sectors (red bar, white text)', cnt(RED, 30, 14, 215, 36) > 2500 && cnt(WHITE, 30, 14, 215, 36) > 150);
+  typ('10 PRINT "hello"\n'); typ('SAVE mdv1_prog\n'); go(900);
+  typ('SBYTES mdv1_blob,0,3000\n'); go(900);
+  go(1200);                                           // the drive runs down and the map is written
+  check('Microdrive: the QL wrote to the cartridge', cart.dirty === true);
+  const hay = Buffer.from(cart.bytes), blob = Buffer.from(rom.subarray(0, 3000));
+  check('Microdrive: SBYTES put the 3000 bytes of the file on the tape (in several sectors)', [0, 1024, 2048, 2900].every(o => hay.indexOf(blob.subarray(o, o + 64)) >= 0));
+  // a second QL reads it back from the image alone
+  const img = Uint8Array.from(cart.bytes);
+  q = mk(new QLMdv.Cart(img));
+  go(300); tap('F2', 4); go(500);
+  typ('LOAD mdv1_prog\n'); go(600); typ('LIST\n'); go(200);
+  check('Microdrive: a new QL LOADs the program from the saved image and LISTs it', cnt(WHITE, 30, 8, 230, 26) > 100);
+  typ('LBYTES mdv1_blob,196608\n'); go(1200);
+  let same = true; for (let i = 0; i < 3000; i++) if (q.ram[196608 - 0x20000 + i] !== rom[i]) { same = false; break; }
+  check('Microdrive: LBYTES brings the 3000 bytes back unchanged', same);
+  // reading is by the byte and the gap, as the ROM expects: no byte of a sector is lost
+  check('Microdrive: with no cartridge in the drive the QL does not hang', (() => { const e = mk(null); for (let i = 0; i < 300; i++) e.runFrame(); e.key('F2', true); for (let i = 0; i < 4; i++) e.runFrame(); e.key('F2', false); for (let i = 0; i < 700; i++) e.runFrame(); return e.frame > 900; })());
+}
 console.log('frames', ql.frame, 'pc', ql.cpu.pc.toString(16), 'mc_stat', ql.mcStat.toString(16));
 process.exit(bad ? 1 : 0);

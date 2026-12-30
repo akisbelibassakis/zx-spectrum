@@ -43,6 +43,17 @@ const PORT = 8061;
     // sound: BEEP sets the IPC's sound
     await slow('BEEP 20000,10'); await page.keyboard.press('Enter'); await waitFrames(40);
     check('BEEP reaches the sound part (the IPC gets pitch + 1)', await page.evaluate(() => DeskQL.ql.sound && DeskQL.ql.sound.pitch1 === 11));
+    // the cartridge panel: the rack opens it, a new cartridge goes into drive 1, DIR makes the tape turn
+    await page.click('#deskql .rack'); await page.waitForTimeout(200);
+    check('the cartridge rack opens the panel', await page.evaluate(() => !document.querySelector('#deskql .qcarts').hidden));
+    await page.click('#deskql .qcarts button[data-a="new"]'); await page.waitForTimeout(300);
+    check('a new blank cartridge is in drive 1', await page.evaluate(() => !!DeskQL.ql.mdv.carts[0] && /My cartridge 1/.test(document.querySelector('#deskql .qcarts').textContent)));
+    await page.click('#deskql .qcarts button[data-a="close"]');
+    await slow('DIR mdv1'); await page.keyboard.press('Shift+Minus'); await page.waitForTimeout(160); await page.keyboard.press('Enter'); await waitFrames(400);
+    check('DIR turned the tape of drive 1', await page.evaluate(() => DeskQL.ql.mdv.pos[0] > 100));
+    await page.click('#deskql .rack'); await page.click('#deskql .qcarts button[data-a="eject"]'); await page.waitForTimeout(200);
+    check('Eject empties the drive', await page.evaluate(() => !DeskQL.ql.mdv.carts[0]));
+    await page.click('#deskql .qcarts button[data-a="close"]');
     // the timeline: the QL's box brings the QL
     await page.keyboard.press('Alt+Digit3'); await page.waitForTimeout(500);
     await page.keyboard.press('F12'); await page.waitForTimeout(700);

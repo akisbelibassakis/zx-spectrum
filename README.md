@@ -109,6 +109,7 @@ Not yet: the QL (version 2.1, with the Minerva ROM), the +2A, drive B, the Inter
 | `css/room.css` | The room's layout for PC, phone in landscape and phone in portrait; the gadgets, the manual, the rack, the touch joystick; the 48K desk's magnifying glass and slide-away |
 | `test/zx81-test.js` | ZX81 and ZX80: boot, BASIC, SAVE and LOAD, LPRINT and COPY on the ZX Printer: `node test/zx81-test.js` |
 | `test/drag-test.js` | The geometry of dragging: nearest free place and swapping places: `node test/drag-test.js` |
+| `js/ql.js`, `js/romql.js`, `test/ql-test.js`, `tools/ql-test.html` | The QL itself (68008 + ZX8301/ZX8302 chips + the keyboard controller in software + the Minerva ROM), not yet in the room: `node test/ql-test.js` boots it, presses F1, types `PRINT 2+2` and checks the picture; `tools/ql-test.html` runs it in a browser page |
 | `js/m68k.js`, `test/m68k-test.js` | The 68008 CPU for the coming QL, and its test against Musashi's results (`test/m68k/`, made by `tools/gen-m68k-vectors.py`): `node test/m68k-test.js` |
 | `test/printer-test.js` | The ZX Printer on the 48K: COPY prints the screen as 176 rows of 256 dots: `node test/printer-test.js` |
 | `boxart/` | Pictures of the desks' computers (screenshots at 2x) used on the boxes of the shelf |
@@ -156,6 +157,7 @@ Zeddesk needs the computers' own ROMs, so they are in the repository (`roms/`, a
 | ZX Interface 1 | `roms/if1.rom` | Sinclair Research | Amstrad allows it with emulators |
 | ZX81 | `roms/zx81.rom` | John Grant and Steven Vickers, Nine Tiles | Nine Tiles keep the copyright; shared with Amstrad's permission for emulators |
 | ZX80 | `roms/zx80.rom` | John Grant, Nine Tiles | Nine Tiles keep the copyright; shared with Amstrad's permission for emulators |
+| Sinclair QL (coming in 2.1) | `roms/minerva.rom` | Laurence Reeves (Minerva 1.98, a re-write of QDOS) | Free software, GNU General Public License version 2 or later: his notice, the licence and the complete source are in `roms/minerva/` |
 
 The files are the ones that come with the Fuse emulator (the Interface 1 ROM through the Debian `spectrum-roms` package). If a rights holder wants a ROM removed, open an issue and it goes at once; Zeddesk then asks the visitor to load the file by hand (F3). The QL's Minerva ROM (version 2.1) will be added with its own GPL notice and its author's credit.
 

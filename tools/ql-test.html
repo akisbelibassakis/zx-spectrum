@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8"><title>QL test page</title>
+<style>body{background:#222;color:#ccc;font:14px sans-serif;margin:0;padding:16px}canvas{display:block;width:640px;height:480px;background:#000;image-rendering:pixelated;border:8px solid #111}</style>
+<p>The QL on its own (not in the room yet): Minerva 1.98. Click the picture, then F1 or F2 at the menu. PC keys work as on the QL; Backspace = CTRL+left arrow.</p>
+<canvas id="c" width="512" height="256" tabindex="0"></canvas>
+<p id="t"></p>
+<script src="../js/m68k.js"></script><script src="../js/ql.js"></script><script src="../js/romql.js"></script>
+<script>
+const bin = atob(QL_ROM), rom = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) rom[i] = bin.charCodeAt(i);
+const ql = new QL(); ql.loadROM(rom); ql.reset();
+const cv = document.getElementById('c'), cx = cv.getContext('2d'), img = cx.createImageData(512, 256), px = new Uint32Array(img.data.buffer);
+const CODES = { Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', Backquote: '`', Enter: 'ENTER', NumpadEnter: 'ENTER', Space: 'SPACE', Tab: 'TAB', Escape: 'ESC', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT', ArrowUp: 'UP', ArrowDown: 'DOWN', CapsLock: 'CAPSLOCK', F1: 'F1', F2: 'F2', F3: 'F3', F4: 'F4', F5: 'F5' };
+const name = e => /^Key[A-Z]$/.test(e.code) ? e.code[3].toLowerCase() : /^Digit\d$/.test(e.code) ? e.code[5] : CODES[e.code];
+function key(e, down) {
+  if (e.code.startsWith('Shift')) ql.setModifier('shift', down); else if (e.code.startsWith('Control')) ql.setModifier('ctrl', down); else if (e.code.startsWith('Alt')) ql.setModifier('alt', down);
+  else if (e.code === 'Backspace') { ql.setModifier('ctrl', down); ql.key('LEFT', down); } else { const n = name(e); if (n) ql.key(n, down); else return; }
+  e.preventDefault();
+}
+addEventListener('keydown', e => key(e, true)); addEventListener('keyup', e => key(e, false));
+let last = performance.now(), acc = 0;
+function loop(now) {
+  acc += Math.min(now - last, 200); last = now;
+  while (acc >= 20) { ql.runFrame(); acc -= 20; }
+  ql.render(px); cx.putImageData(img, 0, 0);
+  document.getElementById('t').textContent = 'frame ' + ql.frame + '  mode ' + ((ql.mcStat & 8) ? 8 : 4);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>

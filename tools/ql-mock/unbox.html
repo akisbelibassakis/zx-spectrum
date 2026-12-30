@@ -35,7 +35,7 @@ if(mode==='box'){ // the closed box, front view, to be shown at the shelf size
  // sizes
  const m=14, FT=BH*.84, MH=48*S, FLOOR=FT-MH-4;                    // the foam's top, the machine's height, the pocket floor
  const px=(BW-MW)/2-3, py=(BD-MD)/2-3, pw=MW+6, pd=MD+6;          // the pocket, 3 px gap all round
- const R=34, cy=py+pd/2;                                           // the finger notches ("ears")
+ const R=22, NZ=FT-14, cy=py+pd/2;                                           // the finger notches ("ears")
  const nl={x:px,y:cy}, nr={x:px+pw,y:cy};
  // foam frame round the pocket (four blocks); the end blocks carry the notches
  const maskFor=(cx,cyy,x0,y0)=>`radial-gradient(circle at ${cx-x0}px ${cyy-y0}px,transparent ${R}px,#000 ${R+.6}px)`;
@@ -52,8 +52,8 @@ if(mode==='box'){ // the closed box, front view, to be shown at the shelf size
  for(const [c,sgn] of [[nl,-1],[nr,1]]){
   const N=14; for(let i=0;i<N;i++){const a0=(-90+180*i/N)*Math.PI/180,a1=(-90+180*(i+1)/N)*Math.PI/180;
    const x0=c.x+sgn*R*Math.cos(a0),y0=c.y+R*Math.sin(a0),x1=c.x+sgn*R*Math.cos(a1),y1=c.y+R*Math.sin(a1),L=Math.hypot(x1-x0,y1-y0),th=Math.atan2(y1-y0,x1-x0)*180/Math.PI;
-   const sh=i/N; ears+=`<div style="${css({left:0,top:0,width:U(L+.6),height:U(FT-FLOOR),'transform-origin':'0 0',transform:`translate3d(${x0}px,${y0}px,${FLOOR}px) rotateZ(${th}deg) rotateX(90deg)`,background:`linear-gradient(#cfcbc2,#9d998f)`,filter:`brightness(${.8+.35*Math.abs(Math.sin(a0))})`})}"></div>`;}
-  ears+=`<div style="${css({left:U(c.x-R),top:U(c.y-R),width:U(2*R),height:U(2*R),'border-radius':'50%',transform:`translateZ(${FLOOR}px)`,background:'#7d7a72'})}"></div>`;
+   const sh=i/N; ears+=`<div style="${css({left:0,top:0,width:U(L+.6),height:U(FT-NZ),'transform-origin':'0 0',transform:`translate3d(${x0}px,${y0}px,${NZ}px) rotateZ(${th}deg) rotateX(90deg)`,background:`linear-gradient(#cfcbc2,#9d998f)`,filter:`brightness(${.8+.35*Math.abs(Math.sin(a0))})`})}"></div>`;}
+  ears+=`<div style="${css({left:U(c.x-R),top:U(c.y-R),width:U(2*R),height:U(2*R),'border-radius':'50%',transform:`translateZ(${NZ}px)`,background:'#cfcbc2'})}"></div>`;
  }
  const floor=`<div style="${css({left:U(px),top:U(py),width:U(pw),height:U(pd),transform:`translateZ(${FLOOR}px)`,background:'#17171a','box-shadow':'inset 0 0 12px #000'})}"></div>`;
  // the QL in its pocket: the case top flush a little under the foam, the lid part a little higher

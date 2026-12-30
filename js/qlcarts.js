@@ -110,6 +110,33 @@ const QLCarts = (() => {
     items.splice(items.indexOf(item), 1); del(item); render();
   }
 
+  // ---- games to try: Dilwyn Jones's "Freeware vDrive Images" on the archive.org copy of his QL pages. (ZXDB lists QL titles, but every
+  // QL file in it sits under /zxdb/, which a web page cannot download.) Each was started here and runs under Minerva. ----
+  const GAMES_URL = 'https://archive.org/download/SinclairQLHomepage/vdrive/Freeware%20vDrive%20Images/';
+  const GAMES = [
+    { title: 'Games Cartridge (menu of five games)', file: 'QLGames.mdv', start: 'LRUN mdv1_boot' },
+    { title: 'Metropolis (Frogger)', file: 'Metropol.MDV', start: 'LRUN mdv1_met_boot' },
+    { title: 'Cosmic (Medic Datasystems)', file: 'MCosmic.MDV', start: 'LRUN mdv1_cos_boot' },
+    { title: 'Treasure (Medic Datasystems)', file: 'MTreasur.MDV', start: 'LRUN mdv1_treasure_boot' },
+    { title: 'Packman', file: 'MCrunch.MDV', start: 'LRUN mdv1_Packman_boot' },
+  ];
+  async function getGame(g) {
+    const name = g.file.replace(/\.mdv$/i, '') + '.mdv';
+    const kept = items.find(x => x.name === name && x.game);
+    if (kept) { insert(kept, inDrive[0] && !inDrive[1] ? 1 : 0); say('Type ' + g.start); return; }
+    say('Fetching ' + g.title + ' from archive.org...');
+    try {
+      const r = await fetch(GAMES_URL + g.file);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const c = Cart.fromFile(name, new Uint8Array(await r.arrayBuffer()));
+      if (!c) throw new Error('not a cartridge');
+      const item = { title: g.title.replace(/ \(.*/, ''), name, bytes: c.bytes, added: Date.now(), game: true };
+      items.push(item); put(item);
+      insert(item, inDrive[0] && !inDrive[1] ? 1 : 0);
+      say('In the drive. Type ' + g.start + ' (SuperBASIC, F1 or F2 first)');
+    } catch (e) { say('Could not fetch it: ' + e.message + ' (offline?)', true); }
+  }
+
   // ---- the panel ----
   const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function render() {
@@ -123,6 +150,7 @@ const QLCarts = (() => {
       : '<div class="qcrow qcnone">No cartridges kept yet</div>';
     panel.innerHTML = `<div class="qchead">Microdrive cartridges <button data-a="close" aria-label="Close">&times;</button></div>${drive(0)}${drive(1)}
       <div class="qctitle">My cartridges <span>(kept in this browser)</span></div>${list}
+      <div class="qctitle">Games to try <span>(free, fetched from archive.org)</span></div>${GAMES.map((g, i) => `<div class="qcrow"><span class="qcname">${esc(g.title)}</span><code>${esc(g.start)}</code><button data-a="game" data-i="${i}">Get</button></div>`).join('')}
       <div class="qcfoot"><button data-a="new">New blank cartridge</button><button data-a="open">Open a .mdv file</button></div>
       <label class="qcfast"><input type="checkbox" data-a="fast"${fast ? ' checked' : ''}> Fast loading (the tape runs faster while a drive works)</label>
       <div class="qcnote">On the QL: <code>DIR mdv1_</code>, <code>LOAD mdv1_name</code>, <code>SAVE mdv1_name</code>. A cartridge with a file called <code>boot</code> starts by itself with F1 or F2.</div>`;
@@ -138,12 +166,13 @@ const QLCarts = (() => {
     el.appendChild(panel);
     panel.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
-      const a = b.dataset.a, it = items[+b.dataset.i], d = +b.dataset.d;
+      const a = b.dataset.a, it = a === 'game' ? null : items[+b.dataset.i], d = +b.dataset.d;
       if (a === 'close') close();
       else if (a === 'eject') eject(d);
       else if (a === 'in') insert(it, d);
       else if (a === 'dl') download(it);
       else if (a === 'rm') { if (b.dataset.sure) remove(it); else { b.dataset.sure = 1; b.textContent = 'Sure?'; } }
+      else if (a === 'game') getGame(GAMES[+b.dataset.i]);
       else if (a === 'new') blank();
       else if (a === 'open') openDialog();
     });

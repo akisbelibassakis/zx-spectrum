@@ -86,6 +86,12 @@ if (arg('--png')) { type('MODE 8:PAPER 0:CLS\nFOR i=0 TO 7:BLOCK 28,60,i*30+8,20
   typ('LBYTES mdv1_blob,196608\n'); go(1200);
   let same = true; for (let i = 0; i < 3000; i++) if (q.ram[196608 - 0x20000 + i] !== rom[i]) { same = false; break; }
   check('Microdrive: LBYTES brings the 3000 bytes back unchanged', same);
+  // a Qemulator "Mdump 2" image (made here from the cartridge) is read into the same layout
+  { const n = 200, dump = new Uint8Array(46 + n * 530), dv = new DataView(dump.buffer);
+    dump.set(Buffer.from('Mdv*Dump'), 0); dv.setUint32(8, 34); dv.setUint32(12, 46); dv.setUint16(16, 530); dump[18] = n; dump[19] = n;
+    for (let s = 0; s < n; s++) { const o = 46 + s * 530, i = s * 686; dump.set(img.subarray(i + 12, i + 26), o); dump[o + 14] = img[i + 40]; dump[o + 15] = img[i + 41]; dump.set(img.subarray(i + 52, i + 564), o + 16); }
+    const c = QLMdv.Cart.fromFile('x.mdv', dump);
+    check('Microdrive: a Qemulator Mdump image is read (200 sectors, names and data as the original)', !!c && c.valid(199) && !c.valid(200) && Buffer.from(c.bytes.subarray(52, 564)).equals(Buffer.from(img.subarray(52, 564))) && Buffer.from(c.bytes.subarray(14, 24)).equals(Buffer.from(img.subarray(14, 24)))); }
   // reading is by the byte and the gap, as the ROM expects: no byte of a sector is lost
   check('Microdrive: with no cartridge in the drive the QL does not hang', (() => { const e = mk(null); for (let i = 0; i < 300; i++) e.runFrame(); e.key('F2', true); for (let i = 0; i < 4; i++) e.runFrame(); e.key('F2', false); for (let i = 0; i < 700; i++) e.runFrame(); return e.frame > 900; })());
 }

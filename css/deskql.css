@@ -37,3 +37,4 @@ body.mql { overflow: hidden; }
 #deskql .qcnote { margin-top: 8px; color: #aaa; font-size: 12px; }
 #deskql .qcnote code { color: #9f9; }
 #deskql .qcfast { display: block; margin-top: 8px; color: #ccc; font-size: 12px; cursor: pointer; }
+#deskql .qcrow code { color: #9f9; font-size: 11px; }

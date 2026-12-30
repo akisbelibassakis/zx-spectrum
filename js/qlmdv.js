@@ -33,11 +33,29 @@
       if (bytes.length === SIZE) return new Cart(Uint8Array.from(bytes), name);
       return Cart.fromDump(name, bytes);
     }
-    // Qemulator's "Mdump" images: a short header, then 512-byte blocks with an 8-byte (file, block, ...) prefix per sector
+    // Qemulator's "Mdump" images (1 and 2): a 46-byte header, then the sectors, each 528 (or 530) bytes: flag FF, sector number, name (10),
+    // random (2), file, block, 512 data (Mdump 2 adds a checksum). Put into QLAY slots, in the order they come; the rest of the tape is empty.
     static fromDump(name, bytes) {
-      const tag = String.fromCharCode.apply(null, bytes.subarray(0, 3));
-      if (tag !== 'Mdv' || bytes.length < 46) return null;
-      return null;
+      if (bytes.length < 46 || String.fromCharCode.apply(null, bytes.subarray(0, 8)) !== 'Mdv*Dump') return null;
+      const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      const off = dv.getUint32(0x0C), bps = dv.getUint16(0x10), n = Math.min(bytes[0x12], SECS);
+      if (bps < 528 || off + n * bps > bytes.length) return null;
+      const b = new Uint8Array(SIZE).fill(0x5A);
+      for (let s = 0; s < SECS; s++) {
+        const o = s * SLEN;
+        if (s >= n) { b.fill(0, o, o + SLEN); continue; }
+        const q = off + s * bps;
+        b.fill(0, o, o + 10); b[o + 10] = 0xFF; b[o + 11] = 0xFF;
+        b.set(bytes.subarray(q, q + 14), o + 12);                    // flag, sector, name, random
+        put16(b, o + 26, cks(b, o + 12, o + 26));
+        b.fill(0, o + 28, o + 38); b[o + 38] = 0xFF; b[o + 39] = 0xFF;
+        b[o + 40] = bytes[q + 14]; b[o + 41] = bytes[q + 15];
+        put16(b, o + 42, cks(b, o + 40, o + 42));
+        b.fill(0, o + 44, o + 50); b[o + 50] = 0xFF; b[o + 51] = 0xFF;
+        b.set(bytes.subarray(q + 16, q + 528), o + 52);
+        put16(b, o + 564, cks(b, o + 52, o + 564));
+      }
+      return new Cart(b, name);
     }
     // a new formatted cartridge, empty, with a medium name (up to 10 letters)
     static blank(label) {

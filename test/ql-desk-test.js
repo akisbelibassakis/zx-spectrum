@@ -54,6 +54,16 @@ const PORT = 8061;
     await page.click('#deskql .rack'); await page.click('#deskql .qcarts button[data-a="eject"]'); await page.waitForTimeout(200);
     check('Eject empties the drive', await page.evaluate(() => !DeskQL.ql.mdv.carts[0]));
     await page.click('#deskql .qcarts button[data-a="close"]');
+    // the magnifying glass and dragging (PC)
+    await page.click('#deskql .qglass'); await page.waitForTimeout(700);
+    check('the glass brings the monitor and the QL close (rack and guide put away)', await page.evaluate(() => getComputedStyle(document.querySelector('#deskql .rack')).display === 'none' && document.querySelector('#deskql .mon').getBoundingClientRect().width > 0));
+    await page.click('#deskql .qglass'); await page.waitForTimeout(700);
+    check('and back to the desk', await page.evaluate(() => getComputedStyle(document.querySelector('#deskql .rack')).display !== 'none'));
+    const r0 = await page.evaluate(() => { const r = document.querySelector('#deskql .man').getBoundingClientRect(); return [r.x, r.y]; });
+    await page.mouse.move(r0[0] + 40, r0[1] + 60); await page.mouse.down(); await page.mouse.move(r0[0] + 80, r0[1] + 20, { steps: 6 }); await page.mouse.move(r0[0] + 120, r0[1] - 20, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(600);
+    const r1 = await page.evaluate(() => { const r = document.querySelector('#deskql .man').getBoundingClientRect(); return [r.x, r.y]; });
+    check('the User Guide can be dragged to another place', Math.abs(r1[0] - r0[0]) + Math.abs(r1[1] - r0[1]) > 20);
+    check('the PUT BACK sign shows, and puts it back', await page.evaluate(() => { const b = [...document.querySelectorAll('.dskback')].find(x => !x.hidden); if (!b) return false; b.click(); return true; }));
     // the timeline: the QL's box brings the QL
     await page.keyboard.press('Alt+Digit3'); await page.waitForTimeout(500);
     await page.keyboard.press('F12'); await page.waitForTimeout(700);

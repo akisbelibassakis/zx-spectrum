@@ -38,3 +38,6 @@ body.mql { overflow: hidden; }
 #deskql .qcnote code { color: #9f9; }
 #deskql .qcfast { display: block; margin-top: 8px; color: #ccc; font-size: 12px; cursor: pointer; }
 #deskql .qcrow code { color: #9f9; font-size: 11px; }
+#deskql .qglass { cursor: pointer; z-index: 6; }
+#deskql .qglass:hover svg { filter: brightness(1.12); }
+#deskql.anim > div { transition: left .45s ease, top .45s ease, width .45s ease, height .45s ease; }

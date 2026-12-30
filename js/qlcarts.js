@@ -45,7 +45,10 @@ const QLCarts = (() => {
   }
 
   // ---- the drives ----
-  function remember() { try { localStorage.setItem('zxQLDrives', JSON.stringify(inDrive.map(i => i && i.id !== undefined ? i.id : null))); } catch (e) { /* private mode */ } }
+  function paint() { // the cartridges poking into the drawn drives
+    document.querySelectorAll('#deskql .mdvc').forEach(g => { g.style.display = inDrive[+g.dataset.d] ? '' : 'none'; });
+  }
+  function remember() { paint(); try { localStorage.setItem('zxQLDrives', JSON.stringify(inDrive.map(i => i && i.id !== undefined ? i.id : null))); } catch (e) { /* private mode */ } }
   function flush() { // keep what the QL wrote (the tape's bytes are copied: a stored record is never changed behind IndexedDB's back)
     clearTimeout(saveTimer); saveTimer = 0;
     for (let d = 0; d < 2; d++) {

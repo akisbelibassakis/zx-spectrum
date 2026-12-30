@@ -56,7 +56,7 @@ const Drag = (() => {
   }
 
   // ---- the dragging ----
-  const CTL = 'button, a, input, select, textarea, .key, .key128, .knob, .k81, .chan, .pk81, [data-ctl]';
+  const CTL = 'button, a, input, select, textarea, .key, .key128, .knob, .k81, .chan, .pk81, .kq, .qcarts, [data-ctl]';
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   function create(cfg) {
     // cfg: host (the element the things are placed in), items() -> [item], key() -> storage key suffix, top() -> px the

@@ -14,6 +14,7 @@ const DeskQL = (() => {
   el.innerHTML = `<div class="mon" data-tip="Vision QL monitor">${A.monitor(false)}<div class="slot"><canvas width="512" height="256"></canvas><div class="osd"></div></div></div>
     <div class="rack" data-tip="Cartridges">${A.cartRack()}</div>
     <div class="man" data-tip="QL User Guide">${A.manualQL()}</div>
+    <div class="qglass" data-tip="Look closer">${A.glass()}</div>
     <div class="clip"><div class="case" data-tip="">${A.qlcase()}</div></div><div class="hint"></div>`;
   const q = s => el.querySelector(s);
   const canvas = q('canvas'), g = canvas.getContext('2d'), img = g.createImageData(512, 256), px = new Uint32Array(img.data.buffer);
@@ -118,6 +119,11 @@ const DeskQL = (() => {
   // the rest of the desk
   q('.man').onclick = () => status('The QL manual: coming (the booklet is the last step of version 2.1)');
   q('.rack').onclick = () => { machine(); QLCarts.toggle(); };
+  // the magnifying glass (PC): the monitor and the QL close up, to the full window; the rack, guide and glass wait
+  let zoom = false, pcLayout = false;
+  q('.qglass').onclick = () => {
+    zoom = !zoom; el.classList.add('anim'); layout(); setTimeout(() => el.classList.remove('anim'), 500);
+  };
 
   // ---- on a phone the QL is wider than the screen: a finger (or the mouse) pushes it along ----
   let panning = null, panX = 0, panMin = 0;
@@ -163,14 +169,17 @@ const DeskQL = (() => {
   function layout() {
     const W = innerWidth, shelf = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--shelf')) || 70, H = innerHeight - shelf;
     const portrait = H > W, short = innerHeight <= 520;
-    caseEl.style.transform = ''; panX = 0; panMin = 0;
+    caseEl.style.transform = ''; panX = 0; panMin = 0; pcLayout = false;
+    for (const c of ['.rack', '.man']) q(c).style.display = '';
+    q('.qglass').style.display = 'none';
     const hint = q('.hint'); hint.textContent = ''; hint.style.display = 'none';
     clip.style.overflow = 'visible'; clip.style.height = ''; caseEl.style.removeProperty('width');
     el.style.fontSize = '';
     if (!portrait && !short) {
       // a PC (or a big tablet): everything at the real size of life, as big as the window allows. The monitor is 378 mm of drawing (340 of it
       // the cabinet), the QL 470, the rack 110, the User Guide 150; the rack over the guide at the left
-      const colw = 150, G = 16, s = Math.min((W - 24) / (colw + G + 470 + 40), (H - 16) / (378 * MON_R + 8 + 470 * CASE_R));
+      pcLayout = true;
+      const colw = zoom ? 0 : 150, G = zoom ? 0 : 16, s = Math.min((W - 24) / (colw + G + 470 + 40), (H - 16) / (378 * MON_R + 8 + 470 * CASE_R));
       const mw = 378 * s, qw = 470 * s, mh = mw * MON_R, qh = qw * CASE_R, gap = 8 * s;
       const total = (colw + G) * s + qw, x0 = (W - total) / 2 + (colw + G) * s, top = Math.max(8, (H - (mh + gap + qh)) / 2);
       put('.mon', x0 + (qw - mw) / 2, top, mw);
@@ -178,7 +187,12 @@ const DeskQL = (() => {
       const cx = x0 - (colw + G) * s, rw = 110 * s, mnw = 150 * s;
       put('.rack', cx + (colw * s - rw) / 2, top, rw);
       put('.man', cx, H - 16 - mnw * MAN_R, mnw);
+      const gw = Math.max(36, 42 * s);                    // beside the monitor, in the free corner right of it
+      put('.qglass', x0 + qw - gw - 2, top + mh - gw * 1.22, gw); q('.qglass').style.height = gw * 1.222 + 'px';
+      for (const c of ['.rack', '.man']) q(c).style.display = zoom ? 'none' : '';
+      q('.qglass').style.display = '';
       el.style.fontSize = mw / 40 + 'px';
+      drag.apply();
       return;
     }
     // a phone: the monitor over a strip with the rack and the guide, over the keyboard, which fills the width
@@ -205,6 +219,11 @@ const DeskQL = (() => {
       el.style.fontSize = mw / 40 + 'px';
     }
   }
+  // dragging the things about (js/drag.js; PC only: on a phone a finger pushes the QL along)
+  const drag = Drag.create({
+    host: el, key: () => 'ql|pc', top: () => 0, zoomed: () => zoom, active: () => !el.hidden && pcLayout, relayout: () => layout(),
+    items: () => [{ id: 'mon', els: [q('.mon')] }, { id: 'ql', els: [clip] }, { id: 'rack', els: [q('.rack')] }, { id: 'man', els: [q('.man')] }, { id: 'glass', els: [q('.qglass')] }],
+  });
   addEventListener('resize', () => { if (!el.hidden) layout(); });
   addEventListener('orientationchange', () => { if (!el.hidden) setTimeout(layout, 200); });
 

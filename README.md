@@ -109,6 +109,7 @@ Not yet: the QL (version 2.1, with the Minerva ROM), the +2A, drive B, the Inter
 | `css/room.css` | The room's layout for PC, phone in landscape and phone in portrait; the gadgets, the manual, the rack, the touch joystick; the 48K desk's magnifying glass and slide-away |
 | `test/zx81-test.js` | ZX81 and ZX80: boot, BASIC, SAVE and LOAD, LPRINT and COPY on the ZX Printer: `node test/zx81-test.js` |
 | `test/drag-test.js` | The geometry of dragging: nearest free place and swapping places: `node test/drag-test.js` |
+| `js/m68k.js`, `test/m68k-test.js` | The 68008 CPU for the coming QL, and its test against Musashi's results (`test/m68k/`, made by `tools/gen-m68k-vectors.py`): `node test/m68k-test.js` |
 | `test/printer-test.js` | The ZX Printer on the 48K: COPY prints the screen as 176 rows of 256 dots: `node test/printer-test.js` |
 | `boxart/` | Pictures of the desks' computers (screenshots at 2x) used on the boxes of the shelf |
 | `fonts/spec/` | The "Spec" font (Blue91233, CC BY 3.0) and its licence, the source of the title lettering |

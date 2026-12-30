@@ -1,10 +1,10 @@
 // Offline cache for the installed app. Online, the emulator's own files come fresh from the site (and a copy is
 // kept); offline, the copies are used. Searches and game downloads (other sites) always go to the network.
 'use strict';
-const CACHE = 'zeddesk-v170';
+const CACHE = 'zeddesk-v171';
 const FILES = [
-  './', 'index.html', 'manifest.webmanifest', 'css/retro.css', 'css/room.css', 'css/desk81.css', 'css/tvs.css',
-  'js/inflate.js', 'js/textfix.js', 'js/z80.js', 'js/m68k.js', 'js/ql.js', 'js/romql.js', 'js/tape.js', 'js/ay.js', 'js/fdc.js', 'js/microdrive.js', 'js/spectrum.js', 'js/rom48.js', 'js/rom128.js', 'js/romplus2.js', 'js/romplus3.js', 'js/romif1.js', 'js/zx81.js', 'js/romzx81.js', 'js/romzx80.js', 'js/art81.js', 'js/printer.js', 'js/drag.js', 'js/desk81.js', 'js/desk48.js', 'js/timeline.js', 'manual/fig81-start.png', 'manual/fig81-print.png', 'manual/fig81-squares.png', 'manual/fig81-sine.png', 'manual/fig81-load.png', 'manual/fig80-start.png', 'manual/fig80-print.png', 'manual/fig80-squares.png',
+  './', 'index.html', 'manifest.webmanifest', 'css/retro.css', 'css/room.css', 'css/desk81.css', 'css/deskql.css', 'css/tvs.css',
+  'js/inflate.js', 'js/textfix.js', 'js/z80.js', 'js/m68k.js', 'js/ql.js', 'js/romql.js', 'js/artql.js', 'js/deskql.js', 'js/tape.js', 'js/ay.js', 'js/fdc.js', 'js/microdrive.js', 'js/spectrum.js', 'js/rom48.js', 'js/rom128.js', 'js/romplus2.js', 'js/romplus3.js', 'js/romif1.js', 'js/zx81.js', 'js/romzx81.js', 'js/romzx80.js', 'js/art81.js', 'js/printer.js', 'js/drag.js', 'js/desk81.js', 'js/desk48.js', 'js/timeline.js', 'manual/fig81-start.png', 'manual/fig81-print.png', 'manual/fig81-squares.png', 'manual/fig81-sine.png', 'manual/fig81-load.png', 'manual/fig80-start.png', 'manual/fig80-print.png', 'manual/fig80-squares.png',
   'js/main.js', 'js/retro.js', 'js/screenmenu.js', 'js/catalogue.js', 'js/library.js', 'js/tapes.js',
   'manual/fig-copyright.png', 'manual/fig-load.png', 'manual/fig-catalogue.png', 'manual/fig-search.png', 'manual/fig-save.png', 'manual/fig-print.png',
   'manual/fig-circle.png', 'manual/fig-menu128.png', 'manual/fig-menuplus2.png', 'manual/fig-menuplus3.png',

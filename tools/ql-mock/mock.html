@@ -7,7 +7,7 @@
 .hint{color:#fff;font:bold 12px Arial;text-shadow:0 1px 3px #000;text-align:center}
 .clip{overflow:hidden}
 </style><div id=desk></div>
-<script src="../../js/art81.js"></script><script src="art.js"></script>
+<script src="../../js/art81.js"></script><script src="../../js/artql.js"></script>
 <script>
 const W=innerWidth,H=innerHeight,desk=document.getElementById('desk');
 const P=new URLSearchParams(location.search), mode=P.get('m')||'pc';
@@ -22,7 +22,7 @@ if(mode==='pc'){
  const mw=MM.mon*s,qw=MM.ql*s,mh=mw*R.mon,qh=qw*R.ql;
  const total=(colw+G)*s+qw, x0=(W-total)/2+(colw+G)*s, top=T+Math.max(8,(h-(mh+8*s+qh))/2);
  const mx=x0+(qw-mw)/2;
- fill(add(QLART.monitor(),mx,top,mw));
+ fill(add(QLART.monitor(true),mx,top,mw));
  add(QLART.qlcase(),x0,top+mh+8*s,qw);
  const cx=x0-(colw+G)*s;
  const rw=MM.rack*s;add(QLART.cartRack(),cx+(colw*s-rw)/2+ (0),top,rw);
@@ -30,7 +30,7 @@ if(mode==='pc'){
  add(QLART.glass(),mx+mw+14*s,top+mh*0.55,MM.glass*s);
  // the glass hint
 }else if(mode==='up'){
- const pad=12, mw=W-2*pad;fill(add(QLART.monitor(),pad,T+8,mw));
+ const pad=12, mw=W-2*pad;fill(add(QLART.monitor(true),pad,T+8,mw));
  const mh=mw*560/600, gy=T+8+mh+8;
  // strip: rack, manual, glass
  const gh=100;add(QLART.cartRack(),pad,gy,gh*120/190);add(QLART.manualQL(),pad+gh*120/190+14,gy,gh*272/300);add(QLART.glass(),pad+gh*(120+268)/190*0.5+gh*0.6+40,gy+6,gh*.8);
@@ -39,7 +39,7 @@ if(mode==='pc'){
  const q=document.createElement('div');q.style.cssText=`position:absolute;left:${pad}px;top:0;width:${qw}px`;q.innerHTML=QLART.qlcase();box.appendChild(q);
  add('<span>◄ drag the machine ►</span>',0,qy+qw*300/940+10,W,'hint');
 }else{ // sideways
- const pad=10,hh=H-T-2*pad,mw=Math.min(hh*600/560,W*.42);fill(add(QLART.monitor(),pad,T+pad,mw));
+ const pad=10,hh=H-T-2*pad,mw=Math.min(hh*600/560,W*.42);fill(add(QLART.monitor(true),pad,T+pad,mw));
  const rx=pad+mw+pad,rw=W-rx-pad;
  const gh=Math.min(hh*.33,90);add(QLART.cartRack(),rx,T+pad,gh*120/190);add(QLART.manualQL(),rx+gh*120/190+12,T+pad,gh*272/300);add(QLART.glass(),rx+gh*(120/190+272/300)+30,T+pad+4,gh*.8);
  const qw=rw/0.80,qy=T+pad+gh+10;const box=add('',rx-pad,qy,rw+pad+pad,'clip');box.style.height=(qw*300/940+6)+'px';

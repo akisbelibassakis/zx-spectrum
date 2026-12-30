@@ -14,7 +14,7 @@ const Desk81 = (() => {
   // the boxes on the shelf, in the order of the timeline, and the model each one brings to the desk
   const SHELF = [['zx80', 'zx80', 'Sinclair ZX80 (1980)'], ['zx81', 'zx81', 'Sinclair ZX81 (1981)'],
     ['spec48', '48', 'ZX Spectrum 48K (1982)'], ['md', 'if1', 'ZX Interface 1 and ZX Microdrive (1983)'],
-    ['ql', null, 'Sinclair QL (1984): coming in version 2.1'], ['plus', 'plus', 'ZX Spectrum+ (1984)'],
+    ['ql', 'ql', 'Sinclair QL (1984)'], ['plus', 'plus', 'ZX Spectrum+ (1984)'],
     ['128', '128', 'ZX Spectrum 128 (1986)'], ['plus2', 'plus2', 'ZX Spectrum +2 (1986)'], ['plus3', 'plus3', 'ZX Spectrum +3 (1987)']];
 
   el.innerHTML = `<div class="shelf81"><div class="boxes"></div><div class="plank"></div></div>

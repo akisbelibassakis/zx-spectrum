@@ -27,16 +27,19 @@ let audioCtx = null, nextAudioTime = 0, soundOn = true;
 const MODELS = { 48: { name: 'ZX Spectrum 48K', hw: 48, rom: 48 }, plus: { name: 'ZX Spectrum+', hw: 48, rom: 48 },
   128: { name: 'ZX Spectrum 128K', hw: 128, rom: 128 }, plus2: { name: 'ZX Spectrum +2', hw: 128, rom: 'plus2' },
   plus3: { name: 'ZX Spectrum +3', hw: 128, rom: 'plus3' }, if1: { name: 'ZX Spectrum + Microdrive', hw: 48, rom: 'if1' },
-  zx81: { name: 'Sinclair ZX81', hw: 'zx81', rom: 'zx81' }, zx80: { name: 'Sinclair ZX80', hw: 'zx80', rom: 'zx80' } };
+  zx81: { name: 'Sinclair ZX81', hw: 'zx81', rom: 'zx81' }, zx80: { name: 'Sinclair ZX80', hw: 'zx80', rom: 'zx80' },
+  ql: { name: 'Sinclair QL', hw: 'ql', rom: 'ql' } };
 let model = savedModel();
 // the Spectrum (all six models) and the ZX81 (js/zx81.js), which has a desk of its own (js/desk81.js); M() is the one on the desk
 const on81 = () => model === 'zx81' || model === 'zx80'; // the ZX80 and ZX81 share the black-and-white desk (desk81.js)
 const on80 = () => model === 'zx80';
+const onQL = () => model === 'ql';  // the QL has a desk of its own (js/deskql.js) and its own machine (js/ql.js)
+const offSpectrum = () => on81() || onQL();   // a computer on the desk that is not a Spectrum
 // Every Spectrum model is a computer of its own (its memory, screen, tape, disk or cartridge), made the first time its channel is
 // tuned and kept after: `zx` is the one on the desk, the others wait, paused, exactly as they were left (only the one on the desk is
 // run, see frame()). The ZX80 and ZX81 are separate machines too. All Spectrums share one set of ROMs (`romStore`).
-let zx = new Spectrum(44100, on81() ? MODELS[lastSpectrum()].rom : MODELS[model].rom);
-const spectrums = { [on81() ? lastSpectrum() : model]: zx };
+let zx = new Spectrum(44100, offSpectrum() ? MODELS[lastSpectrum()].rom : MODELS[model].rom);
+const spectrums = { [offSpectrum() ? lastSpectrum() : model]: zx };
 const romStore = zx.roms;
 const SPECTRUM_HOOKS = ['onPrint', 'onSave', 'onNothingToLoad', 'onTapeEnd', 'onReset']; // handlers every Spectrum shares (set further down)
 function spectrumFor(m) {
@@ -53,7 +56,7 @@ const zx81 = new ZX81(44100), zx80 = new ZX80(44100);
 const Z = () => on80() ? zx80 : zx81; // the ZX80 or ZX81 on the desk
 const M = () => on81() ? Z() : zx;
 // the Spectrum model used last: a Spectrum's box on the ZX81's shelf brings it back
-function lastSpectrum() { try { const m = localStorage.getItem('zxSpecModel'); if (MODELS[m] && m !== 'zx81' && m !== 'zx80') return m; } catch (e) { /* storage unavailable */ } return '48'; }
+function lastSpectrum() { try { const m = localStorage.getItem('zxSpecModel'); if (MODELS[m] && m !== 'zx81' && m !== 'zx80' && m !== 'ql') return m; } catch (e) { /* storage unavailable */ } return '48'; }
 let paused = false, turbo = false, lastTime = 0, frameDebt = 0, lastName = '';
 // recorder and joystick settings, remembered in this browser
 const settings = Object.assign({ speed: 2, autoLoad: true, joy: false, volume: 0.7, colour: 0.5, picture: 'colour' }, (() => {
@@ -73,7 +76,7 @@ function savedModel() {
 }
 const modelName = () => MODELS[model].name;
 // TV channels 1-9, numbered in the order the computers came out (the shelf reads 1 to 9); 5 is the QL, coming in 2.1
-const CHANNELS = ['zx80', 'zx81', '48', 'if1', null, 'plus', '128', 'plus2', 'plus3'];
+const CHANNELS = ['zx80', 'zx81', '48', 'if1', 'ql', 'plus', '128', 'plus2', 'plus3'];
 const channelOf = m => CHANNELS.indexOf(m) + 1;
 const onPlus3 = () => model === 'plus3';
 const onMicrodrive = () => model === 'if1';
@@ -177,13 +180,14 @@ function onKey(e, down) {
     if (down && !e.repeat) setChannel(+e.code.slice(-1));
     return;
   }
-  if (SHORTCUTS[e.code] && !e.ctrlKey && !e.altKey) { // emulator shortcuts on the function keys
+  if (SHORTCUTS[e.code] && !e.ctrlKey && !e.altKey && !(onQL() && /^F[1-5]$/.test(e.code))) {   // (on the QL desk F1-F5 are the QL's own keys) // emulator shortcuts on the function keys
     e.preventDefault();
     if (down && !e.repeat) SHORTCUTS[e.code][1]();
     return;
   }
   if (!Timeline.el.hidden) return; // the timeline is open: the computers wait
   if (typeof overlayKey === 'function' && overlayKey(e, down)) return; // the manual or a menu on the screen is open
+  if (onQL() && DeskQL.onKey(e, down)) return;                           // the QL's keyboard
   if (settings.joy && !on81() && kempstonMap[e.code] !== undefined) {
     setJoyBits(down ? joyBits | kempstonMap[e.code] : joyBits & ~kempstonMap[e.code]);
     e.preventDefault();
@@ -239,6 +243,7 @@ function frame(now) {
   lastTime = now;
   updateTapeStatus();
   if (paused || frozen) return;
+  if (onQL()) { DeskQL.frame(dt); return; }   // the QL: its own machine, 50 pictures a second
   if (on81()) { // the ZX81: 50 pictures a second, made by the machine itself
     if (!Z().romLoaded) return;
     frameDebt += dt * 50 / 1000;
@@ -283,6 +288,7 @@ function extOf(name) { const m = /\.([^.]+)$/.exec(name); return m ? m[1].toLowe
 // messages appear briefly on the TV picture
 let osdTimer = 0;
 function status(msg, isError) {
+  if (onQL() && DeskQL.osd(msg, isError)) return;   // a message on the QL's monitor
   const el = $('osd');
   el.textContent = msg.toUpperCase();
   el.classList.toggle('error', !!isError);
@@ -408,13 +414,14 @@ function setModel(m, fresh) {
   frameDebt = 0;
   if (typeof frozen !== 'undefined' && frozen && screenMenu !== catalogue) { try { freeze(false); } catch (e) { /* no menu */ } } // a Multiface menu belongs to the machine it froze
   if (on81()) { if (fresh) Z().reset(); }
+  else if (onQL()) { if (fresh) DeskQL.reset(); }
   else { zx = spectrumFor(model); if (fresh) zx.reset(); }
   showMachine();
-  try { localStorage.setItem('zxModel', model); if (!on81()) localStorage.setItem('zxSpecModel', model); } catch (e) { /* storage unavailable */ }
+  try { localStorage.setItem('zxModel', model); if (!offSpectrum()) localStorage.setItem('zxSpecModel', model); } catch (e) { /* storage unavailable */ }
 }
 // after a ROM or snapshot changed the hardware: the model follows it (a Spectrum+ stays a Spectrum+ on 48K hardware)
 function followHardware() {
-  if (on81() || MODELS[model].rom === zx.romSet) return;
+  if (offSpectrum() || MODELS[model].rom === zx.romSet) return;
   if (spectrums[model] === zx) delete spectrums[model];   // this machine became another model: it moves to that channel
   model = typeof zx.romSet === 'string' ? zx.romSet : zx.machine === 128 ? '128' : '48';
   spectrums[model] = zx;
@@ -424,6 +431,14 @@ function showMachine() {
   document.title = modelName();
   if (typeof catalogue !== 'undefined' && screenMenu === catalogue) catalogue.machineChanged(); // its list was for the machine before
   Desk81.topShelf();
+  if (!onQL()) DeskQL.hide();
+  if (onQL()) {   // the QL: its own desk (js/deskql.js), on its own channel
+    Desk48.setOn(false);
+    if (!Desk81.el.hidden) Desk81.hide();
+    DeskQL.show();
+    status('CH ' + channelOf(model) + '  ' + modelName());
+    return;
+  }
   if (typeof useShelf === 'function') useShelf(mediaKind());
   if (on81()) {
     Desk48.setOn(false);
@@ -483,7 +498,8 @@ function loadFile(name, bytes, opts = {}) {
       lastName = name; startAudio();
       return true;
     }
-    if (on81() && ['tap', 'tzx', 'sna', 'z80', 'mdr'].includes(ext)) setModel(lastSpectrum(), true); // a Spectrum file: back to the Spectrum
+    if (onQL() && ext === 'mdr') { status('QL cartridges: coming (the next step of version 2.1)', true); return false; }
+    if (offSpectrum() && ['tap', 'tzx', 'sna', 'z80', 'mdr'].includes(ext)) setModel(lastSpectrum(), true); // a Spectrum file: back to the Spectrum
     if (ext === 'rom' || ([8192, 16384, 32768, 65536].includes(bytes.length) && !['tap', 'tzx', 'sna', 'z80', 'dsk', 'mdr'].includes(ext))) {
       const m = zx.loadROM(bytes);
       for (const k of Object.keys(spectrums)) if (spectrums[k] !== zx) delete spectrums[k]; // the others start again, with the new ROM, when tuned
@@ -603,7 +619,7 @@ async function initROMs() {
 initROMs();
 
 // ---------- controls: everything is a piece of hardware on the desk ----------
-function reset() { frozen && freeze(false); if (on81()) Z().reset(); else zx.reset(); renderTapeBlocks(); startAudio(); lastTitle = ''; } // a fresh start: what you SAVE now goes on My programs
+function reset() { frozen && freeze(false); if (on81()) Z().reset(); else if (onQL()) DeskQL.reset(); else zx.reset(); renderTapeBlocks(); startAudio(); lastTitle = ''; } // a fresh start: what you SAVE now goes on My programs
 $('btnReset').onclick = reset;
 // the snapshot of the machine as it is: .SNA, or on the +3 .Z80 (an .SNA cannot hold its port 0x1FFD)
 const snapshotBytes = () => zx.isPlus3 ? zx.saveZ80() : zx.saveSNA();

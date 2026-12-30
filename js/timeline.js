@@ -12,7 +12,7 @@ const Timeline = (() => {
     ['zx81', 'ZX81', 'March 1981', '£69.95 built · 1K · Z80', 'zx81'],
     ['spec48', 'ZX Spectrum', 'April 1982', '£175 · 48K · Z80A', '48'],
     ['md', 'Interface 1 + Microdrive', 'July 1983', '£49.95 each', 'if1'],
-    ['ql', 'QL', 'January 1984', '£399 · 128K · 68008', null],
+    ['ql', 'QL', 'January 1984', '£399 · 128K · 68008', 'ql'],
     ['plus', 'ZX Spectrum+', 'October 1984', '£179.95 · 48K', 'plus'],
     ['128', 'ZX Spectrum 128', 'February 1986', '£179.95 · 128K', '128'],
     ['plus2', 'ZX Spectrum +2', '1986, by Amstrad', '£149 · 128K · tape built in', 'plus2'],
@@ -154,7 +154,7 @@ const Timeline = (() => {
   // Microdrive (a tall block) come out; the 48K lifts, the Interface 1 slides in under it, the 48K comes down on it, the
   // Microdrive lands a hand away on its ribbon and slides in to plug into the computer's left side. A click or a key skips. ----
   const WALL = { zx80: '#dfe4ea', zx81: '#17181c', spec48: '#151515', md: '#141414', plus: '#121212', 128: '#c91b18', plus2: '#101010', plus3: '#101010' };
-  const machineEl = m => m === 'zx81' ? document.querySelector('#desk81 .zx81') : m === 'zx80' ? document.querySelector('#desk81 .zx80m')
+  const machineEl = m => m === 'ql' ? null : m === 'zx81' ? document.querySelector('#desk81 .zx81') : m === 'zx80' ? document.querySelector('#desk81 .zx80m')
     : document.getElementById(m === 'plus' || m === '128' ? 'spectrumPlus' : m === 'plus2' || m === 'plus3' ? 'spectrumPlus2' : 'spectrum48');
   // real sizes in mm. A shape is a list of parts: x0..x1 across and y0..y1 from back to front (fractions of the picture), `base`
   // the height of its underside, `prof` the height of its top at points [y, height] along its depth. The footprint's depth comes

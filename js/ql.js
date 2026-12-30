@@ -166,8 +166,8 @@
         const by = []; for (let i = 0; i < 8; i++) { let b = 0; for (let k = 0; k < 8; k++) b = b * 2 + bits[i * 8 + k]; by.push(b); }
         const nib = (n, hi) => hi ? by[n] >> 4 : by[n] & 15;
         this.sound = { pitch1: by[0], pitch2: by[1], interval: by[2] | (by[3] << 8), duration: by[4] | (by[5] << 8), step: nib(6, true) > 7 ? nib(6, true) - 16 : nib(6, true), wrap: nib(6, false), random: nib(7, true), fuzzy: nib(7, false) };
-        // the duration is in units of about 72 microseconds x interval steps; 0 means "until stopped"
-        this.soundLeft = this.sound.duration === 0 ? 1e9 : Math.max(1, Math.ceil(this.sound.duration * Math.max(1, this.sound.interval) * 0.000072 * 50));
+        // the duration is in units of 72 microseconds; 0 means until stopped
+        this.soundLeft = this.sound.duration === 0 ? 1e9 : Math.max(1, Math.ceil(this.sound.duration * 72e-6 * 50));
         if (this.onSound) this.onSound(this.sound);
       }
     }
